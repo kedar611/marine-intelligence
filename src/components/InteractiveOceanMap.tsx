@@ -43,8 +43,8 @@ const LEGENDS: Record<MapLayer, Array<[string, string]>> = {
 
 const BASEMAP_TILES: Record<BasemapType, { url: string; attribution: string; maxZoom: number }> = {
   street: {
-    url: 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',
-    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>',
+    url: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
     maxZoom: 19,
   },
   satellite: {
@@ -115,7 +115,7 @@ export const InteractiveOceanMap: React.FC<OceanMapProps> = ({
     const tiles = L.tileLayer(tileCfg.url, {
       maxNativeZoom: tileCfg.maxZoom,
       maxZoom: 19,
-      subdomains: 'abcd',
+      referrerPolicy: 'strict-origin-when-cross-origin',
       attribution: tileCfg.attribution,
     });
     tiles.on('tileerror', () => setTileError(true));
@@ -430,7 +430,7 @@ export const InteractiveOceanMap: React.FC<OceanMapProps> = ({
                   className={`w-full text-left px-2.5 py-1.5 rounded-xl text-xs font-bold flex items-center space-x-2 ${basemap === 'street' ? 'bg-sky-50 dark:bg-sky-950 text-sky-700 dark:text-sky-300' : 'text-slate-700 dark:text-slate-300 hover:bg-slate-100'}`}
                 >
                   <span>🗺️</span>
-                  <span>Street map (CARTO)</span>
+                  <span>Street map (OpenStreetMap)</span>
                 </button>
                 <button
                   onClick={() => { setBasemap('satellite'); setShowBasemapMenu(false); }}
