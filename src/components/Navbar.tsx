@@ -1,19 +1,18 @@
 import React from 'react';
-import { 
-  Anchor, 
-  ShieldAlert, 
-  Compass, 
-  Database, 
-  Globe, 
-  Wifi, 
-  WifiOff, 
-  Sun, 
-  Moon, 
-  Flame, 
-  Smartphone, 
-  Monitor, 
-  Trophy,
-  HelpCircle
+import {
+  Anchor,
+  ShieldAlert,
+  Compass,
+  Database,
+  Globe,
+  Wifi,
+  WifiOff,
+  Sun,
+  Moon,
+  BarChart3,
+  Smartphone,
+  Monitor,
+  Award
 } from 'lucide-react';
 import { AppRole, LanguageCode, SystemScenario } from '../types/marine';
 import { SUPPORTED_LANGUAGES, TRANSLATIONS } from '../services/languageService';
@@ -26,12 +25,12 @@ interface NavbarProps {
   scenario: SystemScenario;
   onScenarioChange: (scenario: SystemScenario) => void;
   isOffline: boolean;
+  simulateOffline: boolean;
   onToggleOffline: () => void;
   isDaylightMode: boolean;
   onToggleTheme: () => void;
   isDeviceFrameView: boolean;
   onToggleDeviceFrame: () => void;
-  onOpenReasoningModal: () => void;
   onOpenPitchModal: () => void;
 }
 
@@ -43,198 +42,200 @@ export const Navbar: React.FC<NavbarProps> = ({
   scenario,
   onScenarioChange,
   isOffline,
+  simulateOffline,
   onToggleOffline,
   isDaylightMode,
   onToggleTheme,
   isDeviceFrameView,
   onToggleDeviceFrame,
-  onOpenReasoningModal,
   onOpenPitchModal,
 }) => {
   const t = TRANSLATIONS[currentLang] || TRANSLATIONS.en;
   const currentLangMeta = SUPPORTED_LANGUAGES.find((l) => l.code === currentLang) || SUPPORTED_LANGUAGES[0];
 
   return (
-    <header className="sticky top-0 z-40 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 shadow-sm">
-      {/* Top Utility Bar */}
-      <div className="bg-slate-100 dark:bg-slate-950 px-4 py-1 text-xs border-b border-slate-200 dark:border-slate-800 flex justify-between items-center text-slate-600 dark:text-slate-400">
-        <div className="flex items-center space-x-2">
-          <span className="font-extrabold text-sky-700 dark:text-sky-400">
-            Govt. of India • SIH 2026
-          </span>
-          <span className="hidden sm:inline">•</span>
-          <span className="hidden sm:inline font-medium text-slate-700 dark:text-slate-300">
-            Marine Intelligence & Decision Support Platform
+    <header className="sticky top-0 z-40 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 shadow-sm">
+      {/* Top Ministry / Institutional Strip */}
+      <div className="bg-slate-900 text-slate-300 px-4 py-1.5 text-[11px] font-medium flex flex-wrap gap-2 justify-between items-center border-b border-slate-800">
+        <div className="flex items-center space-x-2.5">
+          <div className="flex items-center space-x-1 text-white font-bold tracking-tight">
+            <span className="w-2 h-2 rounded-full bg-emerald-400 inline-block"></span>
+            <span>SIH prototype</span>
+          </div>
+          <span className="text-slate-600">|</span>
+          <span className="hidden sm:inline text-slate-400">
+            Marine intelligence demonstration
           </span>
         </div>
 
-        <div className="flex items-center space-x-2 sm:space-x-3">
-          {/* SIH Pitch Walkthrough Button */}
+        <div className="flex min-w-0 flex-wrap items-center gap-2 sm:gap-3">
+          {/* SIH Pitch Walkthrough */}
           <button
             onClick={onOpenPitchModal}
-            className="flex items-center space-x-1 px-2.5 py-0.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-slate-950 text-[11px] font-extrabold shadow-sm transition-all"
+            className="flex items-center space-x-1 px-2.5 py-0.5 rounded-md bg-amber-500 hover:bg-amber-400 text-slate-950 text-[11px] font-bold transition-all shadow-sm"
           >
-            <Trophy className="w-3.5 h-3.5" />
-            <span>SIH Judge Pitch</span>
+            <Award className="w-3 h-3" />
+            <span>Judge Pitch</span>
           </button>
 
           {/* Scenario Trigger */}
-          <div className="flex items-center space-x-1 bg-white dark:bg-slate-900 px-2 py-0.5 rounded-lg border border-slate-300 dark:border-slate-700">
-            <span className="text-[11px] text-slate-500 font-semibold hidden md:inline">Scenario:</span>
+          <div className="flex items-center space-x-1 bg-slate-800 px-2 py-0.5 rounded-md border border-slate-700">
+            <span className="text-[10px] text-slate-400 font-semibold hidden md:inline">Test Scenario:</span>
             <select
               value={scenario}
+              aria-label="Demo scenario"
               onChange={(e) => onScenarioChange(e.target.value as SystemScenario)}
-              className="bg-transparent text-xs text-slate-800 dark:text-slate-200 font-bold focus:outline-none cursor-pointer"
+              className="max-w-[136px] sm:max-w-none bg-transparent text-[11px] text-slate-200 font-bold focus:outline-none cursor-pointer"
             >
-              <option value="normal" className="bg-white dark:bg-slate-900">☀️ Normal Calm Day (Cell B2 Safe)</option>
-              <option value="high_pfz_rough_sea" className="bg-white dark:bg-slate-900">🌊 High Fish + Rough Waves (Safety Override)</option>
-              <option value="cyclone_alert" className="bg-white dark:bg-slate-900">🌀 Squall / Cyclone Warning (NO-GO)</option>
-              <option value="restricted_zone_surge" className="bg-white dark:bg-slate-900">🚫 Naval Restricted Zone Defense</option>
+              <option value="normal" className="bg-slate-900 text-white">Normal conditions</option>
+              <option value="high_pfz_rough_sea" className="bg-slate-900 text-white">High PFZ, rough seas</option>
+              <option value="cyclone_alert" className="bg-slate-900 text-white">Cyclone alert</option>
+              <option value="restricted_zone_surge" className="bg-slate-900 text-white">Restricted zone</option>
             </select>
           </div>
 
-          {/* Sunlight Mode Toggle */}
+          {/* Daylight/Night Toggle */}
           <button
             onClick={onToggleTheme}
-            className="flex items-center space-x-1 px-2 py-0.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-[11px] font-bold text-slate-700 dark:text-slate-300 hover:bg-slate-50"
-            title="Toggle between Daylight High-Contrast Mode and Night Mode"
+            className="flex items-center space-x-1 px-2 py-0.5 rounded-md bg-slate-800 border border-slate-700 text-[11px] font-semibold text-slate-300 hover:bg-slate-700 transition-all"
+            title="Toggle theme"
           >
             {isDaylightMode ? (
               <>
-                <Sun className="w-3.5 h-3.5 text-amber-500" />
-                <span className="hidden sm:inline">Sunlight</span>
+                <Sun className="w-3 h-3 text-amber-400" />
+                <span className="hidden sm:inline">Day</span>
               </>
             ) : (
               <>
-                <Moon className="w-3.5 h-3.5 text-sky-400" />
+                <Moon className="w-3 h-3 text-sky-400" />
                 <span className="hidden sm:inline">Night</span>
               </>
             )}
           </button>
 
-          {/* Offline Mode Indicator */}
+          {/* Connectivity Status */}
           <button
             onClick={onToggleOffline}
-            className={`flex items-center space-x-1 px-2 py-0.5 rounded-lg text-xs font-bold transition-all border ${
+            aria-pressed={simulateOffline}
+            aria-label="Toggle offline preview"
+            className={`flex items-center space-x-1 px-2 py-0.5 rounded-md text-[10px] font-bold transition-all border ${
               isOffline
-                ? 'bg-amber-100 text-amber-900 border-amber-300 dark:bg-amber-950/60 dark:text-amber-300'
-                : 'bg-emerald-100 text-emerald-900 border-emerald-300 dark:bg-emerald-950/60 dark:text-emerald-300'
+                ? 'bg-amber-950 text-amber-300 border-amber-800'
+                : 'bg-emerald-950 text-emerald-300 border-emerald-800'
             }`}
           >
-            {isOffline ? <WifiOff className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" /> : <Wifi className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />}
-            <span className="hidden sm:inline">{isOffline ? 'OFFLINE' : 'LIVE'}</span>
+            {isOffline ? <WifiOff className="w-3 h-3 text-amber-400" /> : <Wifi className="w-3 h-3 text-emerald-400" />}
+            <span className="hidden sm:inline">{isOffline ? (simulateOffline ? 'PREVIEW' : 'OFFLINE') : 'OFFLINE PREVIEW'}</span>
           </button>
         </div>
       </div>
 
-      {/* Main Header */}
+      {/* Main Header Toolbar */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex items-center justify-between h-16">
-          {/* Logo & Branding */}
-          <div className="flex items-center space-x-3">
-            <div className="w-10 h-10 rounded-2xl bg-sky-600 flex items-center justify-center text-white shadow-md">
-              <Compass className="w-6 h-6" />
+        <div className="flex items-center justify-between h-14">
+          {/* Logo & Portal Branding */}
+          <div className="flex min-w-0 items-center space-x-2 sm:space-x-3">
+            <div className="w-9 h-9 rounded-xl bg-sky-700 flex items-center justify-center text-white shadow-sm flex-shrink-0">
+              <Compass className="w-5 h-5" />
             </div>
-            <div>
+            <div className="min-w-0">
               <div className="flex items-center space-x-2">
-                <span className="font-extrabold text-xl text-slate-900 dark:text-white tracking-tight">
+                <span className="truncate font-extrabold text-lg text-slate-900 dark:text-white tracking-tight">
                   {t.app_title}
                 </span>
-                <span className="px-2 py-0.5 rounded-md bg-sky-100 dark:bg-sky-950 text-sky-800 dark:text-sky-300 text-[11px] font-bold border border-sky-200 dark:border-sky-800">
-                  AquaIntel
-                </span>
               </div>
-              <p className="text-xs text-slate-500 dark:text-slate-400 -mt-0.5 hidden sm:block">
+              <p className="text-[11px] text-slate-500 dark:text-slate-400 -mt-0.5 hidden sm:block truncate">
                 {t.app_subtitle}
               </p>
             </div>
           </div>
 
-          {/* Persona Tabs (Desktop) */}
-          <div className="hidden lg:flex items-center space-x-1 bg-slate-100 dark:bg-slate-800/80 p-1 rounded-2xl border border-slate-200 dark:border-slate-700">
+          {/* Clean Role Navigation Tabs (Desktop) */}
+          <nav className="hidden lg:flex items-center space-x-1 bg-slate-100 dark:bg-slate-800 p-1 rounded-xl border border-slate-200 dark:border-slate-700">
             <button
               onClick={() => onRoleChange('fisherman')}
-              className={`flex items-center space-x-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all ${
+              className={`flex items-center space-x-1.5 px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all ${
                 currentRole === 'fisherman'
-                  ? 'bg-sky-600 text-white shadow-sm'
+                  ? 'bg-sky-700 text-white shadow-sm'
                   : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
               }`}
             >
-              <Anchor className="w-4 h-4" />
+              <Anchor className="w-3.5 h-3.5" />
               <span>{t.role_fisherman}</span>
             </button>
 
             <button
               onClick={() => onRoleChange('authority')}
-              className={`flex items-center space-x-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all ${
+              className={`flex items-center space-x-1.5 px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all ${
                 currentRole === 'authority'
                   ? 'bg-amber-600 text-white shadow-sm'
                   : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
               }`}
             >
-              <ShieldAlert className="w-4 h-4" />
+              <ShieldAlert className="w-3.5 h-3.5" />
               <span>{t.role_authority}</span>
             </button>
 
             <button
               onClick={() => onRoleChange('researcher')}
-              className={`flex items-center space-x-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all ${
+              className={`flex items-center space-x-1.5 px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all ${
                 currentRole === 'researcher'
-                  ? 'bg-purple-600 text-white shadow-sm'
+                  ? 'bg-purple-700 text-white shadow-sm'
                   : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
               }`}
             >
-              <Flame className="w-4 h-4" />
+              <BarChart3 className="w-3.5 h-3.5" />
               <span>{t.role_researcher}</span>
             </button>
 
             <button
               onClick={() => onRoleChange('data_fusion')}
-              className={`flex items-center space-x-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all ${
+              className={`flex items-center space-x-1.5 px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all ${
                 currentRole === 'data_fusion'
-                  ? 'bg-teal-600 text-white shadow-sm'
+                  ? 'bg-teal-700 text-white shadow-sm'
                   : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
               }`}
             >
-              <Database className="w-4 h-4" />
+              <Database className="w-3.5 h-3.5" />
               <span>{t.role_data_fusion}</span>
             </button>
-          </div>
+          </nav>
 
-          {/* Right Controls: Device Mode Switcher & Language Picker */}
-          <div className="flex items-center space-x-2 sm:space-x-3">
-            {/* Presentation Device Mode Switcher (Mobile App View / Desktop View) */}
+          {/* Right Action Controls: Device Mode Switcher & Language Trigger */}
+          <div className="flex shrink-0 items-center space-x-1 sm:space-x-2">
+            {/* Mobile / Desktop View Toggle */}
             <button
               onClick={onToggleDeviceFrame}
-              className={`flex items-center space-x-1.5 px-3 py-1.5 rounded-xl text-xs font-extrabold shadow-sm transition-all border ${
+              className={`flex items-center space-x-1.5 px-2 sm:px-3 py-1.5 rounded-xl text-xs font-bold transition-all border ${
                 isDeviceFrameView
-                  ? 'bg-sky-600 text-white border-sky-500 ring-2 ring-sky-300 dark:ring-sky-800'
+                  ? 'bg-sky-700 text-white border-sky-600'
                   : 'bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 text-slate-800 dark:text-slate-200 border-slate-300 dark:border-slate-700'
               }`}
-              title="Toggle presentation view: Show inside a Smartphone frame or full Desktop command center"
+              title="Toggle smartphone simulation view"
             >
               {isDeviceFrameView ? (
                 <>
-                  <Monitor className="w-4 h-4" />
-                  <span className="hidden sm:inline">Desktop View</span>
+                  <Monitor className="w-3.5 h-3.5" />
+                  <span className="hidden sm:inline">Full Desktop</span>
                 </>
               ) : (
                 <>
-                  <Smartphone className="w-4 h-4 text-sky-600 dark:text-sky-400" />
-                  <span className="hidden sm:inline">Mobile App View</span>
-                  <span className="sm:hidden">App View</span>
+                  <Smartphone className="w-3.5 h-3.5 text-sky-600 dark:text-sky-400" />
+                  <span className="hidden sm:inline">Phone View</span>
+                  <span className="sm:hidden">App</span>
                 </>
               )}
             </button>
 
-            {/* Language Modal Trigger */}
+            {/* Language Picker */}
             <button
               onClick={onOpenLangModal}
-              className="flex items-center space-x-2 px-3.5 py-1.5 rounded-xl bg-sky-50 dark:bg-sky-950/60 hover:bg-sky-100 border border-sky-300 dark:border-sky-700 text-sky-900 dark:text-sky-200 text-xs font-extrabold shadow-sm transition-all"
+              aria-label={`Select language (${currentLangMeta.nativeLabel})`}
+              className="flex items-center space-x-1.5 px-2 sm:px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 text-slate-800 dark:text-slate-200 border border-slate-300 dark:border-slate-700 text-xs font-bold transition-all"
             >
-              <Globe className="w-4 h-4 text-sky-600 dark:text-sky-400" />
-              <span>{currentLangMeta.nativeLabel}</span>
-              <span className="text-[10px] text-sky-600 dark:text-sky-400 font-mono">({currentLang.toUpperCase()})</span>
+              <Globe className="w-3.5 h-3.5 text-sky-600 dark:text-sky-400" />
+              <span className="hidden sm:inline">{currentLangMeta.nativeLabel}</span>
+              <span className="text-[10px] text-slate-500 uppercase font-mono sm:hidden">{currentLang}</span>
             </button>
           </div>
         </div>

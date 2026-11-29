@@ -1,20 +1,15 @@
 import React, { useState } from 'react';
-import { 
-  Trophy, 
-  X, 
-  ChevronRight, 
-  ChevronLeft, 
-  CheckCircle2, 
-  ShieldCheck, 
-  Fish, 
-  Layers, 
-  Cpu, 
-  Zap, 
-  TrendingUp, 
-  Globe, 
-  Sparkles,
-  Smartphone,
-  Anchor
+import { Modal } from './Modal';
+import {
+  Trophy,
+  X,
+  ChevronRight,
+  ChevronLeft,
+  ShieldCheck,
+  Fish,
+  Layers,
+  Cpu,
+  Zap,
 } from 'lucide-react';
 import { SystemScenario } from '../types/marine';
 
@@ -161,7 +156,7 @@ export const SihPitchModal: React.FC<SihPitchModalProps> = ({
   ];
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-md animate-fadeIn">
+    <Modal titleId="pitch-title" onClose={onClose}>
       <div className="relative w-full max-w-2xl bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
         {/* Header */}
         <div className="p-5 bg-gradient-to-r from-sky-600 via-blue-600 to-indigo-700 text-white flex justify-between items-center">
@@ -176,11 +171,11 @@ export const SihPitchModal: React.FC<SihPitchModalProps> = ({
                 </span>
                 <span className="text-xs text-sky-100">Step {currentSlide + 1} of {slides.length}</span>
               </div>
-              <h2 className="text-base font-extrabold mt-0.5">{slides[currentSlide].title}</h2>
+              <h2 id="pitch-title" className="text-base font-extrabold mt-0.5">{slides[currentSlide].title}</h2>
             </div>
           </div>
 
-          <button onClick={onClose} className="p-2 rounded-xl bg-black/20 hover:bg-black/30 text-white">
+          <button onClick={onClose} aria-label="Close dialog" className="p-2 rounded-xl bg-black/20 hover:bg-black/30 text-white">
             <X className="w-5 h-5" />
           </button>
         </div>
@@ -193,7 +188,7 @@ export const SihPitchModal: React.FC<SihPitchModalProps> = ({
           {slides[currentSlide].content}
         </div>
 
-        {/* Live Scenario Presets for Judges */}
+        {/* Demo Scenario Presets for Judges */}
         <div className="px-6 py-3 bg-slate-50 dark:bg-slate-950/60 border-t border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2 text-xs">
           <span className="text-slate-600 dark:text-slate-400 font-bold">1-Click Demo Scenarios:</span>
           <div className="flex items-center space-x-1.5">
@@ -255,6 +250,6 @@ export const SihPitchModal: React.FC<SihPitchModalProps> = ({
           </button>
         </div>
       </div>
-    </div>
+    </Modal>
   );
 };

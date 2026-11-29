@@ -1,5 +1,5 @@
 import { OceanGridCell, SafetyAnalysis, PFZAnalysis, AnomalyAnalysis, OptimizedRoute } from '../types/marine';
-import { HARBOR_START_LOCATION } from '../data/mockOceanGrid';
+import { RESTRICTED_ZONE_POLYGON, SHIPPING_LANE_POLYGON } from '../data/mockOceanGrid';
 
 export class SafetyModelService {
   public static evaluateSafety(cell: OceanGridCell): SafetyAnalysis {
@@ -24,16 +24,14 @@ export class SafetyModelService {
     }
 
     // 2. Wave Height Evaluation
-    if (cell.waveHeight > 2.5) {
+    if (cell.waveHeight >= 2.5) {
       score -= 50;
-      warnings.push(`Severe Wave Hazard: Significant wave height of ${cell.waveHeight.toFixed(1)}m exceeds small-craft safe limit (2.0m).`);
+      warnings.push(`Severe wave hazard in this scenario (${cell.waveHeight.toFixed(1)}m).`);
       primaryRiskFactors.push(`Dangerous Waves (${cell.waveHeight}m)`);
     } else if (cell.waveHeight > 1.5) {
       score -= 25;
       warnings.push(`Moderate Swell: Wave height of ${cell.waveHeight.toFixed(1)}m creates rough chop. Caution advised for small artisanal crafts.`);
       primaryRiskFactors.push(`Moderate Waves (${cell.waveHeight}m)`);
-    } else {
-      score += 0; // Wave is fine
     }
 
     // 3. Wind Speed Evaluation
@@ -84,12 +82,10 @@ export class SafetyModelService {
     score = Math.max(5, Math.min(98, score));
 
     let status: 'SAFE' | 'MODERATE' | 'UNSAFE' = 'SAFE';
-    if (score < 50) {
+    if (score < 50 || cell.waveHeight >= 2.5 || cell.windSpeed > 35 || cell.pressure <= 1000) {
       status = 'UNSAFE';
-    } else if (score < 75) {
+    } else if (score < 75 || cell.waveHeight > 1.3 || cell.windSpeed > 22 || cell.pressure <= 1004) {
       status = 'MODERATE';
-    } else {
-      status = 'SAFE';
     }
 
     const hourlyForecast = this.generateHourlyForecast(cell, status);
@@ -120,7 +116,7 @@ export class SafetyModelService {
 
     if (baseStatus === 'MODERATE') {
       return [
-        { time: '06:00 - 09:00', status: 'SAFE' as const, waveHeight: cell.waveHeight - 0.2, windSpeed: cell.windSpeed - 3, note: 'Marginal window for nearshore' },
+        { time: '06:00 - 09:00', status: 'MODERATE' as const, waveHeight: Math.max(0, cell.waveHeight - 0.2), windSpeed: Math.max(0, cell.windSpeed - 3), note: 'Marginal window for nearshore' },
         { time: '09:00 - 12:00', status: 'MODERATE' as const, waveHeight: cell.waveHeight, windSpeed: cell.windSpeed, note: 'Choppy seas developing' },
         { time: '12:00 - 15:00', status: 'UNSAFE' as const, waveHeight: cell.waveHeight + 0.5, windSpeed: cell.windSpeed + 7, note: 'Afternoon swell exceeds limits' },
         { time: '15:00 - 18:00', status: 'UNSAFE' as const, waveHeight: cell.waveHeight + 0.7, windSpeed: cell.windSpeed + 10, note: 'Dangerous winds' },
@@ -221,7 +217,7 @@ export class PFZModelService {
     ];
 
     const scientificExplanation =
-      `Favorable bio-thermal habitat detected. Chlorophyll-a at ${cell.chlorophyll} mg/m³ indicates strong phytoplankton bloom feeding potential (primary productivity), synchronized with optimal Sea Surface Temperature of ${cell.sst}°C. Current velocity (${cell.currentSpeed} m/s) drives nutrient convergence over the ${cell.depthMeters}m shelf bathymetry.`;
+      `The demo model rates this cell ${category.toLowerCase()} for fishing suitability based on chlorophyll-a (${cell.chlorophyll} mg/m³), sea temperature (${cell.sst}°C), currents (${cell.currentSpeed} m/s), depth (${cell.depthMeters}m), and historical catch.`;
 
     return {
       suitabilityScore: score,
@@ -270,6 +266,7 @@ export class AnomalyModelService {
     if (cell.sst > 30.0 || cell.sst < 26.0) {
       isAnomaly = true;
       if (riskLevel === 'LOW') riskLevel = 'MEDIUM';
+      isolationForestScore = Math.min(isolationForestScore, -0.25);
       anomalousFeatures.push(`SST Thermal Anomaly (${cell.sst}°C deviates from 28.5°C seasonal baseline)`);
     }
 
@@ -277,6 +274,7 @@ export class AnomalyModelService {
     if (cell.windSpeed > 30) {
       isAnomaly = true;
       if (riskLevel !== 'EXTREME') riskLevel = 'HIGH';
+      isolationForestScore = Math.min(isolationForestScore, -0.5);
       anomalousFeatures.push(`Squally High Winds (${cell.windSpeed} km/h)`);
     }
 
@@ -302,7 +300,7 @@ export class AnomalyModelService {
 
 export class RouteOptimizationService {
   /**
-   * Calculates optimized navigational route avoiding hazards and shipping lanes
+   * Builds an illustrative route and checks it against the rectangular demo overlays.
    */
   public static calculateRoute(
     start: { lat: number; lon: number },
@@ -332,22 +330,50 @@ export class RouteOptimizationService {
       waypoints.push([targetCell.lat, targetCell.lon]);
     }
 
-    const distanceKm = +(targetCell.distanceFromCoastKm * 1.05 + 1.2).toFixed(1);
+    const distanceKm = +waypoints.slice(1).reduce((total, end, index) => {
+      const [startLat, startLon] = waypoints[index];
+      const radians = Math.PI / 180;
+      const deltaLat = (end[0] - startLat) * radians;
+      const deltaLon = (end[1] - startLon) * radians;
+      const a = Math.sin(deltaLat / 2) ** 2 +
+        Math.cos(startLat * radians) * Math.cos(end[0] * radians) * Math.sin(deltaLon / 2) ** 2;
+      return total + 2 * 6371 * Math.asin(Math.sqrt(Math.min(1, a)));
+    }, 0).toFixed(1);
     const speedKnots = 8.5; // typical fishing trawler speed
     const speedKmH = speedKnots * 1.852;
     const estimatedTimeMinutes = Math.round((distanceKm / speedKmH) * 60);
 
     return {
       routeId: `ROUTE-${targetCell.cellId}-OPT-B`,
-      name: `Optimized Fairway Corridor Route (Safe Path to Cell ${targetCell.cellId})`,
+      name: `Illustrative route to Cell ${targetCell.cellId}`,
       waypoints,
       distanceKm,
       estimatedTimeMinutes,
-      fuelEfficiencyIndex: 88,
-      avoidsShippingLane: true,
-      avoidsRestrictedZone: true,
-      currentVectorBenefit: `Favorable 0.45 m/s following tide stream provides +12% fuel economy during outbound leg.`,
-      safetyScoreAlongRoute: 91,
+      avoidsShippingLane: !intersectsDemoArea(waypoints, SHIPPING_LANE_POLYGON),
+      avoidsRestrictedZone: !targetCell.restrictedZone && !intersectsDemoArea(waypoints, RESTRICTED_ZONE_POLYGON),
     };
   }
+}
+
+function intersectsDemoArea(waypoints: [number, number][], bounds: [number, number][]): boolean {
+  const min = [Math.min(...bounds.map(([lat]) => lat)), Math.min(...bounds.map(([, lon]) => lon))];
+  const max = [Math.max(...bounds.map(([lat]) => lat)), Math.max(...bounds.map(([, lon]) => lon))];
+
+  return waypoints.slice(1).some((end, index) => {
+    const start = waypoints[index];
+    let enter = 0;
+    let exit = 1;
+    for (const axis of [0, 1] as const) {
+      const delta = end[axis] - start[axis];
+      if (delta === 0) {
+        if (start[axis] < min[axis] || start[axis] > max[axis]) return false;
+        continue;
+      }
+      const first = (min[axis] - start[axis]) / delta;
+      const second = (max[axis] - start[axis]) / delta;
+      enter = Math.max(enter, Math.min(first, second));
+      exit = Math.min(exit, Math.max(first, second));
+    }
+    return enter <= exit;
+  });
 }

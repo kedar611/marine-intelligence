@@ -34,7 +34,7 @@ export class DataFusionService {
       {
         stepIndex: 1,
         title: 'JOB 1 — Multi-Source Ingestion',
-        description: 'Ingested raw telemetric feeds from ISRO/INSAT-3D (Chlorophyll, SST), IMD Doppler Weather Radar (Wind, Rain, Pressure), INCOIS Ocean Wave Models (Wave height, Current vector), Survey of India Tide Gauges, DG Shipping AIS stream, and Coastal Fisheries catch logbooks.',
+        description: 'The sample records represent satellite, weather, wave and current models, tide gauges, AIS, and fisheries logbooks.',
         inputSummary: `6 Heterogeneous sources: Satellite @ 1km res, Weather @ 10km res, Ocean Buoy @ 5km res, Tide Gauge point-source, AIS stream @ 30s interval.`,
         outputSummary: `Raw records retrieved with disparate timestamps and coordinate systems.`,
         status: 'SUCCESS',
@@ -42,7 +42,7 @@ export class DataFusionService {
       {
         stepIndex: 2,
         title: 'JOB 2 — Data Cleaning & Validation',
-        description: 'Applied atmospheric correction filter, removed cloud-obscured pixel artifacts from SST/Chlorophyll raster, validated barometric pressure sanity (1008 hPa within normal range), checked tide height consistency (2.8m).',
+        description: `Example checks for cloud-obscured readings, pressure (${cell.pressure} hPa), and tide height (${cell.tideHeight} m).`,
         inputSummary: `Raw sensor values checked against oceanographic domain thresholds.`,
         outputSummary: `Cleaned continuous variables without null or outlier values.`,
         status: 'SUCCESS',
@@ -58,7 +58,7 @@ export class DataFusionService {
       {
         stepIndex: 4,
         title: 'JOB 4 — Temporal Synchronization',
-        description: `Aligned diverse sampling rates (satellite 12h pass, weather 1h, ocean model 3h, AIS live) into unified observation snapshot [${cell.lastUpdated}] using nearest-neighbor and linear temporal interpolation.`,
+        description: `This sample illustrates how observations with different sampling rates could be aligned to ${cell.lastUpdated}.`,
         inputSummary: `Multiple temporal timestamps transformed to standardized 06:00 IST baseline.`,
         outputSummary: `Unified temporal snapshot generated for Cell ${cell.cellId}.`,
         status: 'SUCCESS',
@@ -68,7 +68,7 @@ export class DataFusionService {
         title: 'JOB 5 — Model-Ready Feature Vector Synthesis',
         description: 'Transformed categorical values (Tide High/Low, Shipping Activity, Restricted Zone) and continuous variables into normalized numeric feature vector ready for Safety, PFZ, and Anomaly ML models.',
         inputSummary: `12 Fused Parameters: [Chl: ${cell.chlorophyll}, SST: ${cell.sst}°C, Wind: ${cell.windSpeed}km/h, Rain: ${cell.rainfall}mm, Wave: ${cell.waveHeight}m, Curr: ${cell.currentSpeed}m/s, Tide: ${cell.tideHeight}m, Depth: ${cell.depthMeters}m, Catch: ${cell.historicalCatch}kg].`,
-        outputSummary: `12-Dimensional normalized feature vector passed to downstream AI engines.`,
+        outputSummary: `12-dimensional normalized feature vector for inspection.`,
         status: 'SUCCESS',
       },
     ];
@@ -103,7 +103,7 @@ export class DataFusionService {
         },
         timestamp: '31 Aug 2026 05:45 IST',
         spatialResolution: '0.1° Numerical Weather Prediction (NWP)',
-        originalCoordinates: `Grid Node (18.5, 72.8)`,
+        originalCoordinates: `Grid node (${cell.lat}, ${cell.lon})`,
         qualityFlag: 'GOOD',
       },
       {
@@ -141,7 +141,7 @@ export class DataFusionService {
         },
         timestamp: '31 Aug 2026 05:58 IST',
         spatialResolution: 'Real-time AIS Class A/B Transponder',
-        originalCoordinates: 'Sector B2 Marine Corridor',
+        originalCoordinates: `Cell ${cell.cellId}`,
         qualityFlag: 'GOOD',
       },
       {
@@ -153,7 +153,7 @@ export class DataFusionService {
         },
         timestamp: 'Historical Logbook 2024-2026',
         spatialResolution: 'Fisheries Statistical Block 18-72',
-        originalCoordinates: 'Block B2',
+        originalCoordinates: `Block ${cell.cellId}`,
         qualityFlag: 'GOOD',
       },
     ];
@@ -213,7 +213,7 @@ export class DataFusionService {
       cellId: cell.cellId,
       vector: raw,
       labels,
-      normalizedVector: normalized,
+      normalizedVector: normalized.map((value) => Math.max(0, value)),
     };
   }
 }

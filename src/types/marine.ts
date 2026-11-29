@@ -82,11 +82,8 @@ export interface OptimizedRoute {
   waypoints: Array<[number, number]>;
   distanceKm: number;
   estimatedTimeMinutes: number;
-  fuelEfficiencyIndex: number; // 1-100
   avoidsShippingLane: boolean;
   avoidsRestrictedZone: boolean;
-  currentVectorBenefit: string;
-  safetyScoreAlongRoute: number;
 }
 
 export interface AgentReasoningStep {
@@ -107,7 +104,8 @@ export interface AgentDecisionResult {
   pfzSuitabilityScore: number;
   bestCell: OceanGridCell;
   bestFishingWindow: string;
-  recommendedRoute: OptimizedRoute;
+  recommendedRoute: OptimizedRoute | null;
+  hourlyForecast: SafetyAnalysis['hourlyForecast'];
   avoidInstructions: string[];
   marineAnomalyLevel: 'LOW' | 'MEDIUM' | 'HIGH' | 'EXTREME';
   returnBefore: string;

@@ -5,12 +5,14 @@ interface MobileDeviceFrameProps {
   children: React.ReactNode;
   isOffline: boolean;
   onExitMobileView: () => void;
+  footer?: React.ReactNode;
 }
 
 export const MobileDeviceFrame: React.FC<MobileDeviceFrameProps> = ({
   children,
   isOffline,
   onExitMobileView,
+  footer,
 }) => {
   return (
     <div className="flex flex-col items-center justify-center py-4 px-2 min-h-[85vh] animate-fadeIn">
@@ -22,7 +24,7 @@ export const MobileDeviceFrame: React.FC<MobileDeviceFrameProps> = ({
             <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500"></span>
           </span>
           <span className="font-bold text-slate-700 dark:text-slate-300">
-            Live Smartphone App View
+            Smartphone preview
           </span>
         </div>
 
@@ -70,9 +72,12 @@ export const MobileDeviceFrame: React.FC<MobileDeviceFrameProps> = ({
           </div>
 
           {/* Inner App Body (Smooth Scrolling) */}
-          <div className="flex-1 overflow-y-auto px-3 py-3 pb-24 scroll-smooth">
+          <div className="flex-1 overflow-y-auto px-3 py-3 scroll-smooth">
             {children}
           </div>
+
+          {/* Embedded Mobile Bottom Nav */}
+          {footer}
 
           {/* Navigation Bar Home Indicator Pill */}
           <div className="absolute bottom-1 left-1/2 -translate-x-1/2 w-32 h-1 bg-slate-400 dark:bg-slate-600 rounded-full z-50 pointer-events-none"></div>

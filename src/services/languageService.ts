@@ -51,9 +51,6 @@ export const TRANSLATIONS: Record<LanguageCode, Record<string, string>> = {
     species_likely: 'Likely Fish Stocks',
     sunlight_mode: 'Sunlight Mode',
     bridge_mode: 'Night Mode',
-    voice_script_suitable: 'Fishing is suitable this morning. Best zone is 16 km southwest in Cell B2 with 87 percent fish probability. Best fishing window is 6 to 10 AM. Avoid the northern shipping corridor and return safely before 11:30 AM.',
-    voice_script_unsafe: 'Warning! Sea conditions are dangerous. Wave height and wind exceed safe limits. Do not enter the sea. Stay safely at port.',
-    voice_script_moderate: 'Sea conditions are moderate. Undertake only short inshore voyage and return before afternoon when waves increase.',
   },
   hi: {
     app_title: 'सागरमित्र',
@@ -84,9 +81,6 @@ export const TRANSLATIONS: Record<LanguageCode, Record<string, string>> = {
     species_likely: 'संभावित मछलियां',
     sunlight_mode: 'धूप मोड (दिन)',
     bridge_mode: 'रात का मोड',
-    voice_script_suitable: 'आज सुबह समुद्र में जाना सुरक्षित है। सबसे अच्छा मत्स्य क्षेत्र 16 किलोमीटर दक्षिण-पश्चिम सेल B2 में है, जहाँ 87% मछली मिलने की संभावना है। सुबह 6 से 10 बजे तक का समय सर्वोत्तम है। उत्तरी जहाज मार्ग से बचें और दोपहर 11:30 से पहले लौट आएं।',
-    voice_script_unsafe: 'चेतावनी! समुद्र में ऊंची लहरें और तेज हवाएं हैं। समुद्र में न जाएं। बंदरगाह पर ही रहें।',
-    voice_script_moderate: 'समुद्र की स्थिति मध्यम है। केवल पास के क्षेत्र में जाएं और दोपहर से पहले सुरक्षित लौट आएं।',
   },
   mr: {
     app_title: 'सागरमित्र',
@@ -117,9 +111,6 @@ export const TRANSLATIONS: Record<LanguageCode, Record<string, string>> = {
     species_likely: 'संभाव्य मासळी',
     sunlight_mode: 'उन्हाचा मोड (दिवस)',
     bridge_mode: 'रात्रीचा मोड',
-    voice_script_suitable: 'आज सकाळी मासेमारीसाठी हवामान अनुकूल आहे. सर्वोत्तम मत्स्य क्षेत्र नैऋत्य दिशेला 16 किमी अंतरावर सेल B2 मध्ये आहे. सर्वोत्तम वेळ सकाळी 6 ते 10 आहे. मोठ्या जहाजांचा मार्ग टाळा आणि सकाळी 11:30 च्या आधी बंदरात परत या.',
-    voice_script_unsafe: 'धोक्याचा इशारा! समुद्रात मोठी लाट आणि सोसाट्याचा वारा आहे. समुद्रात जाऊ नका. बंदरातच थांबा.',
-    voice_script_moderate: 'समुद्रात मध्यम लाटा आहेत. जास्त दूर जाऊ नका आणि दुपारपूर्वी परत या.',
   },
   ta: {
     app_title: 'சாகர்மித்ரா',
@@ -150,9 +141,6 @@ export const TRANSLATIONS: Record<LanguageCode, Record<string, string>> = {
     species_likely: 'சாத்தியமான மீன்கள்',
     sunlight_mode: 'பகல் ஒளி முறை',
     bridge_mode: 'இரவு முறை',
-    voice_script_suitable: 'இன்று காலை மீன்பிடிக்க ஏற்றது. சிறந்த மீன்பிடி மண்டலம் 16 கிமீ தென்மேற்கில் செல் B2 இல் உள்ளது. காலை 6 முதல் 10 மணி வரை சிறந்த நேரம். வடக்கு கப்பல் பாதையைத் தவிர்க்கவும். காலை 11:30 மணிக்குள் கரை திரும்பவும்.',
-    voice_script_unsafe: 'எச்சரிக்கை! கடல் கொந்தளிப்பாக உள்ளது. பெரிய அலைகள் மற்றும் பலத்த காற்று வீசுகிறது. கடலுக்கு செல்ல வேண்டாம்.',
-    voice_script_moderate: 'கடல் நிலை மிதமானது. குறுகிய தூரத்திற்கு மட்டும் சென்று மதியத்திற்குள் திரும்பவும்.',
   },
   te: {
     app_title: 'సాగర్‌మిత్ర',
@@ -183,9 +171,6 @@ export const TRANSLATIONS: Record<LanguageCode, Record<string, string>> = {
     species_likely: 'దొరికే ముఖ్య చేపలు',
     sunlight_mode: 'పగటి వెలుతురు మోడ్',
     bridge_mode: 'రాత్రి మోడ్',
-    voice_script_suitable: 'ఈ ఉదయం చేపల వేటకు అనుకూలంగా ఉంది. సెల్ B2 లో 16 కి.మీ నైరుతి దిశలో ఉత్తమ చేపల జోన్ ఉంది. ఉత్తమ సమయం ఉదయం 6 నుండి 10 గంటల వరకు. ఉదయం 11:30 లోపు సురక్షితంగా తిరిగి రండి.',
-    voice_script_unsafe: 'హెచ్చరిక! సముద్ర పరిస్థితులు ప్రమాదకరంగా ఉన్నాయి. సముద్రంలోకి వెళ్లవద్దు.',
-    voice_script_moderate: 'సముద్ర పరిస్థితులు మధ్యస్థంగా ఉన్నాయి. జాగ్రత్తగా స్వల్ప వేటకు మాత్రమే వెళ్లండి.',
   },
   bn: {
     app_title: 'সাগরমিত্র',
@@ -216,9 +201,6 @@ export const TRANSLATIONS: Record<LanguageCode, Record<string, string>> = {
     species_likely: 'সম্ভাব্য মাছ',
     sunlight_mode: 'দিনের আলো মোড',
     bridge_mode: 'রাতের মোড',
-    voice_script_suitable: 'আজ সকালে মাছ ধরার জন্য পরিস্থিতি অনুকূল। সেরা মাছের অঞ্চলটি দক্ষিণ-পশ্চিমে ১৬ কিমি দূরে সেল B2 তে অবস্থিত। সেরা সময় সকাল ৬টা থেকে ১০টা। সকাল ১১:৩০ এর মধ্যে নিরাপদে বন্দরে ফিরে আসুন।',
-    voice_script_unsafe: 'সতর্কতা! সমুদ্র উত্তাল রয়েছে। সমুদ্রে মাছ ধরতে যাবেন না।',
-    voice_script_moderate: 'সমুদ্রের অবস্থা মাঝারি। কম সময়ের জন্য যাত্রা করুন এবং দুপুরের আগেই ফিরে আসুন।',
   },
   gu: {
     app_title: 'સાગરમિત્ર',
@@ -249,9 +231,6 @@ export const TRANSLATIONS: Record<LanguageCode, Record<string, string>> = {
     species_likely: 'સંભવિત માછલીઓ',
     sunlight_mode: 'દિવસનો તડકો મોડ',
     bridge_mode: 'રાત્રિ મોડ',
-    voice_script_suitable: 'આજે સવારે માછીમારી માટે હવામાન અનુકૂળ છે. સેલ B2 માં 16 કિમી દક્ષિણ-પશ્ચિમે શ્રેષ્ઠ વિસ્તાર છે. સવારે 6 થી 10 સુધી શ્રેષ્ઠ સમય છે. ઉત્તરીય શિપિંગ માર્ગ ટાળો અને સવારે 11:30 પહેલાં પાછા ફરો.',
-    voice_script_unsafe: 'ચેતવણી! દરિયો ખૂબ તોફાની છે. દરિયામાં જશો નહીં.',
-    voice_script_moderate: 'દરિયાની સ્થિતિ સામાન્ય છે. ટૂંકી સફર કરો અને બપોર પહેલાં પાછા આવો.',
   },
   ml: {
     app_title: 'സാഗർമിത്ര',
@@ -282,9 +261,6 @@ export const TRANSLATIONS: Record<LanguageCode, Record<string, string>> = {
     species_likely: 'പ്രതീക്ഷിക്കുന്ന മത്സ്യങ്ങൾ',
     sunlight_mode: 'പകൽ മോഡ്',
     bridge_mode: 'രാത്രി മോഡ്',
-    voice_script_suitable: 'ഇന്ന് രാവിലെ കടലിൽ പോകാൻ അനുകൂലമാണ്. തെക്ക് പടിഞ്ഞാറ് 16 കി.മീ അകലെ സെൽ B2 ൽ മികച്ച മത്സ്യസാന്നിധ്യമുണ്ട്. രാവിലെ 6 മുതൽ 10 വരെയാണ് അനുയോജ്യമായ സമയം. രാവിലെ 11:30 ന് മുൻപ് തിരിച്ചെത്തുക.',
-    voice_script_unsafe: 'മുന്നറിയിപ്പ്! കടൽ പ്രക്ഷുബ്ധമാണ്. കടലിൽ പോകരുത്.',
-    voice_script_moderate: 'കടൽാവസ്ഥ സാധാരണമാണ്. ജാഗ്രത പാലിക്കുക.',
   },
   kn: {
     app_title: 'ಸಾಗರಮಿತ್ರ',
@@ -315,9 +291,6 @@ export const TRANSLATIONS: Record<LanguageCode, Record<string, string>> = {
     species_likely: 'ಲಭ್ಯವಾಗುವ ಮೀನುಗಳು',
     sunlight_mode: 'ಹಗಲು ಬೆಳಕಿನ ಮೋಡ್',
     bridge_mode: 'ರಾತ್ರಿ ಮೋಡ್',
-    voice_script_suitable: 'ಇಂದು ಬೆಳಿಗ್ಗೆ ಮೀನುಗಾರಿಕೆಗೆ ಅನುಕೂಲಕರವಾಗಿದೆ. ಸೆಲ್ B2 ನಲ್ಲಿ 16 ಕಿ.ಮೀ ನೈಋತ್ಯದಲ್ಲಿ ಉತ್ತಮ ಮೀನಿನ ವಲಯವಿದೆ. ಬೆಳಿಗ್ಗೆ 6 ರಿಂದ 10 ಅತ್ಯುತ್ತಮ ಸಮಯ. ಬೆಳಿಗ್ಗೆ 11:30 ರೊಳಗೆ ಬಂದರಿಗೆ ಮರಳಿ.',
-    voice_script_unsafe: 'ಎಚ್ಚರಿಕೆ! ಸಮುದ್ರ ಪ್ರಕ್ಷುಬ್ಧವಾಗಿದೆ. ಸಮುದ್ರಕ್ಕೆ ಹೋಗಬೇಡಿ.',
-    voice_script_moderate: 'ಸಮುದ್ರ ಸ್ಥಿತಿ ಸಾಧಾರಣವಾಗಿದೆ. ಜಾಗರೂಕರಾಗಿರಿ.',
   },
   or: {
     app_title: 'ସାଗରମିତ୍ର',
@@ -348,61 +321,5 @@ export const TRANSLATIONS: Record<LanguageCode, Record<string, string>> = {
     species_likely: 'ସମ୍ଭାବ୍ୟ ମାଛ',
     sunlight_mode: 'ଦିନ ଆଲୋକ ମୋଡ୍',
     bridge_mode: 'ରାତି ମୋଡ୍',
-    voice_script_suitable: 'ଆଜି ସକାଳେ ମାଛ ଧରିବା ପାଇଁ ପରିସ୍ଥିତି ଅନୁକୂଳ ଅଛି। ଦକ୍ଷିଣ-ପଶ୍ଚିମରେ ୧୬ କିଲୋମିଟର ଦୂରରେ ସେଲ୍ B2 ରେ ସର୍ବୋତ୍ତମ ମାଛ କ୍ଷେତ୍ର ଅଛି। ସକାଳ ୬ ରୁ ୧୦ ଉପଯୁକ୍ତ ସମୟ। ସକାଳ ୧୧:୩୦ ପୂର୍ବରୁ ସୁରକ୍ଷିତ ଭାବେ ଫେରି ଆସନ୍ତୁ।',
-    voice_script_unsafe: 'ଚେତାବନୀ! ସମୁଦ୍ର ଅଶାନ୍ତ ଅଛି। ସମୁଦ୍ର ଭିତରକୁ ଯାଆନ୍ତୁ ନାହିଁ।',
-    voice_script_moderate: 'ସମୁଦ୍ର ପରିସ୍ଥିତି ମଧ୍ୟମ। ସତର୍କତାର ସହ କମ୍ ଦୂର ଯାଆନ୍ତୁ ଏବଂ ଦ୍ୱିପ୍ରହର ପୂର୍ବରୁ ଫେରନ୍ତୁ।',
-  }
-};
-
-export const PHONETIC_SCRIPTS: Record<LanguageCode, Record<string, string>> = {
-  en: {
-    voice_script_suitable: 'Fishing is suitable this morning. Best zone is 16 kilometers southwest in Cell B2 with 87 percent fish probability. Best fishing window is 6 to 10 AM. Avoid the northern shipping corridor and return safely before 11:30 AM.',
-    voice_script_unsafe: 'Warning! Sea conditions are dangerous. Wave height and wind exceed safe limits. Do not enter the sea. Stay safely at port.',
-    voice_script_moderate: 'Sea conditions are moderate. Undertake only short inshore voyage and return before afternoon when waves increase.',
-  },
-  hi: {
-    voice_script_suitable: 'Aaj subah machhli pakadna surakshit hai. Sabse achha kshetra 16 kilometer dakshin-pashchim Cell B2 mein hai, jahaan 87 percent machhli milne ki sambhavna hai. Subah 6 se 10 baje tak ka samay sarvottam hai. Uttari shipping marg se bachein aur dopehar 11:30 se pehle laut aayein.',
-    voice_script_unsafe: 'Chetavani! Samudra mein oonchi lehrein aur tez hawayein hain. Samudra mein na jaayein. Bandar-gaah par hi rahein.',
-    voice_script_moderate: 'Samudra ki sthiti madhyam hai. Keval paas ke kshetra mein jaayein aur dopehar se pehle surakshit laut aayein.',
-  },
-  mr: {
-    voice_script_suitable: 'Aaj sakaali maasemaarisathi vaatavaran anukool aahe. Sarvottam matsya kshetra nairutya dishela 16 kilometer antraavar Cell B2 madhye aahe. Uttam vel sakaali 6 te 10 aahe. Uttarekadil motthya jahajaan-cha marg taala aani sakaali 11:30 chya aadhi bandraat parat yaa.',
-    voice_script_unsafe: 'Dhokyacha ishaara! Samudraat mothi laat aani sosaatyacha vaara aahe. Samudraat jaau naka. Bandraat-ach thaamba.',
-    voice_script_moderate: 'Samudraat madhyam laata aahet. Jaast door jaau naka aani duparpourvi parat yaa.',
-  },
-  ta: {
-    voice_script_suitable: 'Indru kaalai meenpidikka yetradhu. Sirandha meenpidi mandalam 16 kilometer then-maerkil Cell B2 il ulladhu. Kaalai 6 mudhal 10 mani varai sirandha neram. Vadakku kappal paadhaiyai thavirkkavum. Kaalai 11:30 manikkul karai thirumbavum.',
-    voice_script_unsafe: 'Echcharikkai! Kadal kodhanthalippaaga ulladhu. Periya alaigal veesugiradhu. Kadalukku sella vendaam.',
-    voice_script_moderate: 'Kadal nilai midhamaanadhu. Kurugiya dhoorathirku mattum sendru madhiyadirkul thirumbavum.',
-  },
-  te: {
-    voice_script_suitable: 'Ee udayam chepala vaetaku anukoolamgaa undhi. Cell B2 lo 16 kilometer nairuthi dishalo utthama chepala zone undhi. Udayam 6 nundi 10 varaku anukoola samayam. Udayam 11:30 lopu surakshitamgaa tirigi randi.',
-    voice_script_unsafe: 'Heccharika! Samudra paristhithulu pramaadakaramgaa unnaayi. Samudramloki vellavaddhu.',
-    voice_script_moderate: 'Samudra paristhithulu madhyasthangaa unnaayi. Jaagrattagaa svalpa vaetaku maatrame vellandi.',
-  },
-  bn: {
-    voice_script_suitable: 'Aaj shokaale maachh dhorar jonyo poristhiti onukool. Shera maachher oncholti dokshin-poshchime 16 kilometer doore Cell B2 te obosthito. Shera shomoy shokal 6 ta theke 10 ta. Shokal 11:30 er moddhye nirapode bondore phire ashun.',
-    voice_script_unsafe: 'Shotorkota! Shomudro uttal royechhe. Shomudre jaaben na.',
-    voice_script_moderate: 'Shomudrer obostha maajhari. Kom shomoyer jonyo jaatra korun ebong dupurer aagei phire ashun.',
-  },
-  gu: {
-    voice_script_suitable: 'Aaje savaare maachhimaari maate havaamaan anukool chhe. Cell B2 maan 16 kilometer dakshin-pashchime shreshth vistaar chhe. Savaare 6 thi 10 sudhi shreshth samay chhe. Uttariya shipping maarg taalo ane savaare 11:30 pehlaa paachha aavo.',
-    voice_script_unsafe: 'Chetavni! Dariyo khoob tofaani chhe. Dariya maan jasho nahin.',
-    voice_script_moderate: 'Dariya ni sthiti saamaanya chhe. Tooki safar karo ane bapor pehlaa paachha aavo.',
-  },
-  ml: {
-    voice_script_suitable: 'Innu raavile kadalil pokaan anukoolamaan. Thekku padinjaaru 16 kilometer akale Cell B2 il mikacha matsya saannidhyamundu. Raavile 6 mudhal 10 vareyaan anuyoojyamaaya samayam. Raavile 11:30 nu munpu thirichetthuka.',
-    voice_script_unsafe: 'Munnariyippu! Kadal kshobhichirikkukayaan. Kadalil pokaruthu.',
-    voice_script_moderate: 'Kadalavastha saadhaaranamaan. Jaagratha paalikkuka.',
-  },
-  kn: {
-    voice_script_suitable: 'Indu beligge meenugaarikege anukoolakaravaagide. Cell B2 nalli 16 kilometer nairuthyadalli utthama meenina valayavide. Beligge 6 rinda 10 atyutthama samaya. Beligge 11:30 rolagae bandarige marali.',
-    voice_script_unsafe: 'Eccharike! Samudra prashubdhavagide. Samudrakke hogabedi.',
-    voice_script_moderate: 'Samudra sthiti saadhaaranavaagide. Jaagarookaragiri.',
-  },
-  or: {
-    voice_script_suitable: 'Aaji sakaale maachha dharibaa paain paristhiti anukoola achhi. Dakshina-pashchimare 16 kilometer doorare Cell B2 re sarvottama maachha khetra achhi. Sakaala 6 ru 10 upayukta samaya. Sakaala 11:30 poorbaru surakshita bhaabe pheri aasantu.',
-    voice_script_unsafe: 'Chetaabani! Samudra ashaanta achhi. Samudra bheetaraku jaaantu naahi.',
-    voice_script_moderate: 'Samudra paristhiti madhyama. Satarkatara saha kama doora jaaantu ebam dweeprahara poorbaru pherantu.',
   }
 };
