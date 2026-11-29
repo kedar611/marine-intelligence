@@ -133,6 +133,16 @@ nav button {
   background-color: #294f65;
 }
 
+.offline-land {
+  fill: #e3e6ce;
+  stroke: #829178;
+}
+
+.dark .offline-land {
+  fill: #3b514d;
+  stroke: #728d79;
+}
+
 /* ─── Selection Color ─────────────────────────────────────────────── */
 
 ::selection {

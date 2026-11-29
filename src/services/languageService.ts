@@ -4,21 +4,20 @@ export interface LanguageMeta {
   code: LanguageCode;
   label: string;
   nativeLabel: string;
-  speechVoiceCode: string;
   region: string;
 }
 
 export const SUPPORTED_LANGUAGES: LanguageMeta[] = [
-  { code: 'en', label: 'English', nativeLabel: 'English', speechVoiceCode: 'en-IN', region: 'All Coastal Ports' },
-  { code: 'hi', label: 'Hindi', nativeLabel: 'हिन्दी', speechVoiceCode: 'hi-IN', region: 'National' },
-  { code: 'mr', label: 'Marathi', nativeLabel: 'मराठी', speechVoiceCode: 'mr-IN', region: 'Maharashtra & Konkan' },
-  { code: 'ta', label: 'Tamil', nativeLabel: 'தமிழ்', speechVoiceCode: 'ta-IN', region: 'Tamil Nadu & Puducherry' },
-  { code: 'te', label: 'Telugu', nativeLabel: 'తెలుగు', speechVoiceCode: 'te-IN', region: 'Andhra Pradesh' },
-  { code: 'bn', label: 'Bengali', nativeLabel: 'বাংলা', speechVoiceCode: 'bn-IN', region: 'West Bengal & Sundarbans' },
-  { code: 'gu', label: 'Gujarati', nativeLabel: 'ગુજરાતી', speechVoiceCode: 'gu-IN', region: 'Gujarat Coast' },
-  { code: 'ml', label: 'Malayalam', nativeLabel: 'മലയാളം', speechVoiceCode: 'ml-IN', region: 'Kerala & Lakshadweep' },
-  { code: 'kn', label: 'Kannada', nativeLabel: 'ಕನ್ನಡ', speechVoiceCode: 'kn-IN', region: 'Karnataka Coastal' },
-  { code: 'or', label: 'Odia', nativeLabel: 'ଓଡ଼ିଆ', speechVoiceCode: 'or-IN', region: 'Odisha Marine' },
+  { code: 'en', label: 'English', nativeLabel: 'English', region: 'All Coastal Ports' },
+  { code: 'hi', label: 'Hindi', nativeLabel: 'हिन्दी', region: 'National' },
+  { code: 'mr', label: 'Marathi', nativeLabel: 'मराठी', region: 'Maharashtra & Konkan' },
+  { code: 'ta', label: 'Tamil', nativeLabel: 'தமிழ்', region: 'Tamil Nadu & Puducherry' },
+  { code: 'te', label: 'Telugu', nativeLabel: 'తెలుగు', region: 'Andhra Pradesh' },
+  { code: 'bn', label: 'Bengali', nativeLabel: 'বাংলা', region: 'West Bengal & Sundarbans' },
+  { code: 'gu', label: 'Gujarati', nativeLabel: 'ગુજરાતી', region: 'Gujarat Coast' },
+  { code: 'ml', label: 'Malayalam', nativeLabel: 'മലയാളം', region: 'Kerala & Lakshadweep' },
+  { code: 'kn', label: 'Kannada', nativeLabel: 'ಕನ್ನಡ', region: 'Karnataka Coastal' },
+  { code: 'or', label: 'Odia', nativeLabel: 'ଓଡ଼ିଆ', region: 'Odisha Marine' },
 ];
 
 export const TRANSLATIONS: Record<LanguageCode, Record<string, string>> = {

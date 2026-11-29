@@ -16,9 +16,10 @@ import {
 import { AgenticMarineCore } from './services/agenticCore';
 import { readLocal, writeLocal } from './services/localStorage';
 import { SUPPORTED_LANGUAGES, TRANSLATIONS } from './services/languageService';
-import { VoiceSynthesisService } from './services/voiceService';
+import { AdvisoryPlayback } from './services/voiceService';
 import { Navbar } from './components/Navbar';
 import { FishermanView } from './components/FishermanView';
+import { LiveConditions } from './components/LiveConditions';
 import { AuthorityView } from './components/AuthorityView';
 import { DataFusionInspector } from './components/DataFusionInspector';
 import { AgenticReasoningModal } from './components/AgenticReasoningModal';
@@ -28,12 +29,14 @@ import { LanguageModal } from './components/LanguageModal';
 import { MobileBottomNav } from './components/MobileBottomNav';
 import { MobileDeviceFrame } from './components/MobileDeviceFrame';
 import { SihPitchModal } from './components/SihPitchModal';
-import { Info, WifiOff, RefreshCw } from 'lucide-react';
+import { Info, LocateFixed, WifiOff, RefreshCw } from 'lucide-react';
 
 const ResearcherView = lazy(() => import('./components/ResearcherView').then((module) => ({ default: module.ResearcherView })));
 
 export const App: React.FC = () => {
   const [currentRole, setCurrentRole] = useState<AppRole>('fisherman');
+  const [showLiveConditions, setShowLiveConditions] = useState(false);
+  const isLiveView = currentRole === 'fisherman' && showLiveConditions;
   const [currentLang, setCurrentLang] = useState<LanguageCode>(() => readLocal('language', 'mr',
     (value): value is LanguageCode => SUPPORTED_LANGUAGES.some(({ code }) => code === value)));
   const [scenario, setScenario] = useState<SystemScenario>('normal');
@@ -125,8 +128,8 @@ export const App: React.FC = () => {
   useEffect(() => {
     setIsPlayingAudio(false);
     setVoiceError('');
-    return () => VoiceSynthesisService.stop();
-  }, [currentLang, decisionResult]);
+    return () => AdvisoryPlayback.stop();
+  }, [currentLang, decisionResult, isLiveView]);
 
   // Handlers
   const handleSelectCell = useCallback((cell: OceanGridCell) => {
@@ -148,21 +151,21 @@ export const App: React.FC = () => {
   };
 
   const handleScenarioChange = (next: SystemScenario) => {
+    setShowLiveConditions(false);
     setScenario(next);
     setSelectedCellId(next === 'restricted_zone_surge' ? 'B1' : 'B2');
   };
 
   const handleToggleVoice = () => {
     if (isPlayingAudio) {
-      VoiceSynthesisService.stop();
+      AdvisoryPlayback.stop();
       setIsPlayingAudio(false);
     } else {
       setVoiceError('');
       setIsPlayingAudio(true);
-      VoiceSynthesisService.speakRecommendation(
+      AdvisoryPlayback.play(
         currentLang,
         decisionResult.verdictBadge,
-        decisionResult.bestCell.cellId,
         (played) => {
           setIsPlayingAudio(false);
           if (!played) setVoiceError('Voice playback is unavailable in this browser. Read the advisory on screen.');
@@ -177,6 +180,26 @@ export const App: React.FC = () => {
   const renderMainContent = () => (
     <>
       {currentRole === 'fisherman' && (
+        <nav aria-label="Marine data mode" className="mb-4 flex flex-wrap gap-2">
+          <button type="button" onClick={() => setShowLiveConditions(true)}
+            aria-pressed={isLiveView}
+            className={`inline-flex items-center gap-2 rounded-xl px-3.5 py-2 text-sm font-bold ${
+              isLiveView ? 'bg-sky-700 text-white' : 'bg-sky-100 text-sky-950 dark:bg-sky-950 dark:text-sky-100'
+            }`}>
+            <LocateFixed className="h-4 w-4" /> Live conditions
+          </button>
+          <button type="button" onClick={() => setShowLiveConditions(false)}
+            aria-pressed={!isLiveView}
+            className={`rounded-xl border border-slate-300 px-3.5 py-2 text-sm font-bold dark:border-slate-700 ${
+              isLiveView ? 'bg-white dark:bg-slate-900' : 'bg-slate-200 dark:bg-slate-800'
+            }`}>
+            Mumbai demo
+          </button>
+        </nav>
+      )}
+      {isLiveView && <LiveConditions isOffline={isOffline} />}
+
+      {currentRole === 'fisherman' && !isLiveView && (
         <FishermanView
           decision={decisionResult}
           selectedCell={selectedCell}
@@ -244,6 +267,7 @@ export const App: React.FC = () => {
           currentLang={currentLang}
           onOpenLangModal={() => setIsLangModalOpen(true)}
           scenario={scenario}
+          showScenarios={!isLiveView}
           onScenarioChange={handleScenarioChange}
           isOffline={isOffline}
           simulateOffline={simulateOffline}
@@ -257,7 +281,9 @@ export const App: React.FC = () => {
 
         <div className="bg-sky-100 dark:bg-sky-950 border-b border-sky-200 dark:border-sky-900 px-4 py-2 text-xs text-sky-950 dark:text-sky-100 flex items-center gap-2">
           <Info className="w-4 h-4 shrink-0" />
-          <span><strong>Demo with sample data.</strong> Use official marine forecasts and charts for real voyages. The app cannot send emergency calls or broadcasts.</span>
+          {isLiveView
+            ? <span><strong>Live model forecasts.</strong> Check official marine advisories and charts before sailing.</span>
+            : <span><strong>Demo with sample data.</strong> Use official marine forecasts and charts for real voyages. The app cannot send emergency calls or broadcasts.</span>}
         </div>
 
         {isOffline && (
@@ -265,7 +291,10 @@ export const App: React.FC = () => {
             <div className="flex items-center space-x-2">
               <WifiOff className="w-4 h-4 text-amber-600 dark:text-amber-400" />
               <span>
-                <strong>{simulateOffline ? 'Offline preview' : t.offline_mode_active}.</strong> Sample data and map overlays are available. Background map tiles need internet access.
+                <strong>{simulateOffline ? 'Offline preview' : t.offline_mode_active}.</strong>{' '}
+                {isLiveView
+                  ? 'Connect to refresh live forecasts.'
+                  : 'The demo map shows a bundled coastline. Sample data and voice clips are available.'}
               </span>
             </div>
             {simulateOffline && <button
@@ -291,7 +320,7 @@ export const App: React.FC = () => {
                   onRoleChange={setCurrentRole}
                   currentLang={currentLang}
                   onOpenLanguageModal={() => setIsLangModalOpen(true)}
-                  onPlayVoice={handleToggleVoice}
+                  onPlayVoice={isLiveView ? undefined : handleToggleVoice}
                   isPlayingVoice={isPlayingAudio}
                   isEmbedded={true}
                 />
@@ -327,7 +356,7 @@ export const App: React.FC = () => {
             onRoleChange={setCurrentRole}
             currentLang={currentLang}
             onOpenLanguageModal={() => setIsLangModalOpen(true)}
-            onPlayVoice={handleToggleVoice}
+            onPlayVoice={isLiveView ? undefined : handleToggleVoice}
             isPlayingVoice={isPlayingAudio}
           />
         )}

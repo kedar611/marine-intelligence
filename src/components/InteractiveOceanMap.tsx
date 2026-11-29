@@ -12,6 +12,7 @@ import {
 } from '../data/mockOceanGrid';
 import { RotateCcw, Globe2 } from 'lucide-react';
 import { PFZModelService, SafetyModelService } from '../services/aiModelsService';
+import { addOfflineCoastline, STREET_MAP } from '../services/mapBackgrounds';
 
 interface OceanMapProps {
   gridCells: OceanGridCell[];
@@ -42,11 +43,7 @@ const LEGENDS: Record<MapLayer, Array<[string, string]>> = {
 };
 
 const BASEMAP_TILES: Record<BasemapType, { url: string; attribution: string; maxZoom: number }> = {
-  street: {
-    url: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
-    maxZoom: 19,
-  },
+  street: STREET_MAP,
   satellite: {
     url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
     attribution: '&copy; Esri, Maxar, Earthstar Geographics',
@@ -110,7 +107,7 @@ export const InteractiveOceanMap: React.FC<OceanMapProps> = ({
     const map = mapInstanceRef.current;
     if (!map) return;
     setTileError(false);
-    if (isOffline) return;
+    if (isOffline) return addOfflineCoastline(map, () => setTileError(true));
     const tileCfg = BASEMAP_TILES[basemap];
     const tiles = L.tileLayer(tileCfg.url, {
       maxNativeZoom: tileCfg.maxZoom,
@@ -473,7 +470,9 @@ export const InteractiveOceanMap: React.FC<OceanMapProps> = ({
       <div ref={mapContainerRef} aria-label="Sample marine conditions map" className="ocean-map w-full flex-1 min-h-0 z-0" />
       {(isOffline || tileError) && (
         <p role="status" className="absolute left-3 bottom-20 z-10 max-w-[230px] rounded-lg bg-slate-900/90 text-white px-2.5 py-1.5 text-[11px]">
-          {isOffline ? "Offline map overlays" : "Some background tiles are unavailable"}
+          {isOffline
+            ? tileError ? 'Offline overlays · coastline unavailable' : 'Offline map · approximate coastline'
+            : 'Some background tiles are unavailable'}
         </p>
       )}
 

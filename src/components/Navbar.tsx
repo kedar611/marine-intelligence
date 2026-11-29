@@ -23,6 +23,7 @@ interface NavbarProps {
   currentLang: LanguageCode;
   onOpenLangModal: () => void;
   scenario: SystemScenario;
+  showScenarios: boolean;
   onScenarioChange: (scenario: SystemScenario) => void;
   isOffline: boolean;
   simulateOffline: boolean;
@@ -40,6 +41,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   currentLang,
   onOpenLangModal,
   scenario,
+  showScenarios,
   onScenarioChange,
   isOffline,
   simulateOffline,
@@ -79,7 +81,7 @@ export const Navbar: React.FC<NavbarProps> = ({
           </button>
 
           {/* Scenario Trigger */}
-          <div className="flex items-center space-x-1 bg-slate-800 px-2 py-0.5 rounded-md border border-slate-700">
+          {showScenarios && <div className="flex items-center space-x-1 bg-slate-800 px-2 py-0.5 rounded-md border border-slate-700">
             <span className="text-[10px] text-slate-400 font-semibold hidden md:inline">Test Scenario:</span>
             <select
               value={scenario}
@@ -92,7 +94,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               <option value="cyclone_alert" className="bg-slate-900 text-white">Cyclone alert</option>
               <option value="restricted_zone_surge" className="bg-slate-900 text-white">Restricted zone</option>
             </select>
-          </div>
+          </div>}
 
           {/* Daylight/Night Toggle */}
           <button

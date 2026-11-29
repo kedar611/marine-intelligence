@@ -8,7 +8,7 @@ interface MobileBottomNavProps {
   onRoleChange: (role: AppRole) => void;
   currentLang: LanguageCode;
   onOpenLanguageModal: () => void;
-  onPlayVoice: () => void;
+  onPlayVoice?: () => void;
   isPlayingVoice: boolean;
   isEmbedded?: boolean;
 }
@@ -102,7 +102,7 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
           })}
 
           {/* Voice button */}
-          <button
+          {onPlayVoice && <button
             onClick={onPlayVoice}
             className={`flex flex-col items-center justify-center py-1.5 px-2 rounded-xl transition-all ${
               isPlayingVoice
@@ -118,7 +118,7 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
             <span className="text-[9px] leading-tight">
               {isPlayingVoice ? 'Stop' : 'Listen'}
             </span>
-          </button>
+          </button>}
 
           {/* Language quick-switch */}
           <button

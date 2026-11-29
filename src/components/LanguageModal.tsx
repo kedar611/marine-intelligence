@@ -82,7 +82,7 @@ export const LanguageModal: React.FC<LanguageModalProps> = ({
 
         {/* Footer */}
         <div className="p-3 bg-slate-50 dark:bg-slate-950 border-t border-slate-200 dark:border-slate-800 text-center text-[11px] text-slate-500 dark:text-slate-400 font-medium">
-          Changing the language updates translated labels and the voice readout. Available voices depend on your device.
+          Changing the language updates translated labels. Demo advisories use the same audio recording on every device.
         </div>
       </div>
     </Modal>
