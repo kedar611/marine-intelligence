@@ -58,7 +58,7 @@ export const CatchReportModal: React.FC<CatchReportModalProps> = ({
     <Modal titleId="catch-report-title" onClose={onClose}>
       <div className="relative w-full max-w-lg max-h-full bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xl overflow-y-auto">
         {/* Header */}
-        <div className="bg-slate-900 text-white p-4 border-b border-slate-800 flex justify-between items-center">
+        <div className="bg-slate-900 text-white p-4 border-b border-slate-800 flex justify-between items-center gap-2">
           <div className="flex items-center space-x-2.5">
             <div className="p-2 rounded-xl bg-sky-700 text-white">
               <Fish className="w-5 h-5" />
@@ -68,7 +68,7 @@ export const CatchReportModal: React.FC<CatchReportModalProps> = ({
               <p className="text-[11px] text-slate-400">{tr("Sector {0} · Saved in this browser", selectedCell.cellId)}</p>
             </div>
           </div>
-          <button onClick={onClose} aria-label={tr("Close catch report")} className="p-1.5 rounded-lg text-slate-400 hover:text-white bg-slate-800">
+          <button onClick={onClose} aria-label={tr("Close catch report")} className="touch-target grid shrink-0 place-items-center rounded-lg bg-slate-800 p-1.5 text-slate-400 hover:text-white">
             <X className="w-4 h-4" />
           </button>
         </div>
@@ -82,7 +82,7 @@ export const CatchReportModal: React.FC<CatchReportModalProps> = ({
             </div>
           ) : (
             <>
-              <div className="grid grid-cols-2 gap-2.5">
+              <div className="grid grid-cols-1 gap-2.5 min-[400px]:grid-cols-2">
                 <div>
                   <label htmlFor="catch-name" className="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1">{tr("Fisherman / Craft Name")}</label>
                   <input
@@ -107,7 +107,7 @@ export const CatchReportModal: React.FC<CatchReportModalProps> = ({
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-2.5">
+              <div className="grid grid-cols-1 gap-2.5 min-[400px]:grid-cols-2">
                 <div>
                   <label htmlFor="catch-species" className="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1">{tr("Dominant Species")}</label>
                   <input
@@ -149,7 +149,7 @@ export const CatchReportModal: React.FC<CatchReportModalProps> = ({
               {error && <p role="alert" className="text-red-700 dark:text-red-300">{tr(error)}</p>}
               <button
                 type="submit"
-                className="w-full py-2.5 rounded-xl bg-sky-700 hover:bg-sky-600 text-white font-bold text-xs flex items-center justify-center space-x-1.5 shadow-sm transition-all"
+                className="touch-target w-full py-2.5 rounded-xl bg-sky-700 hover:bg-sky-600 text-white font-bold text-xs flex items-center justify-center space-x-1.5 shadow-sm transition-all"
               >
                 <Send className="w-3.5 h-3.5" />
                 <span>{tr("Submit Field Observation")}</span>

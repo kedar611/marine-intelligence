@@ -1,9 +1,10 @@
 import { useLocale } from '../i18n/LocaleProvider';
 import { useEffect, useRef, useState } from 'react';
-import { LocateFixed } from 'lucide-react';
+import { Hand, LocateFixed } from 'lucide-react';
 import L from 'leaflet';
 import { UserLocation } from '../services/liveForecast';
 import { addOfflineCoastline, STREET_MAP } from '../services/mapBackgrounds';
+import { useMapTouch } from '../services/useMapTouch';
 
 interface LiveLocationMapProps {
   location: UserLocation;
@@ -24,6 +25,7 @@ export function LiveLocationMap({
   const center = useRef<(() => void) | null>(null);
   const [coastlineError, setCoastlineError] = useState(false);
   const [streetStatus, setStreetStatus] = useState<'loading' | 'ready' | 'unavailable'>('loading');
+  const { setMap, moveMap, toggleMoveMap } = useMapTouch();
   const marineLat = marinePoint?.latitude;
   const marineLon = marinePoint?.longitude;
 
@@ -33,6 +35,7 @@ export function LiveLocationMap({
     const useStreetTiles = showMumbaiStreetMap && !isOffline;
     const map = L.map(container.current, { minZoom: 2, maxZoom: useStreetTiles ? 19 : 13, scrollWheelZoom: false, zoomControl: false })
       .setView(point, 9);
+    setMap(map);
     map.attributionControl?.setPrefix(false);
     L.control.zoom({ zoomInTitle: tr("Zoom in"), zoomOutTitle: tr("Zoom out") }).addTo(map);
     setCoastlineError(false);
@@ -87,7 +90,7 @@ export function LiveLocationMap({
       removeBackground();
       map.remove();
     };
-  }, [location, markerLabel, tr, marineLat, marineLon, showMumbaiStreetMap, isOffline]);
+  }, [location, markerLabel, tr, marineLat, marineLon, showMumbaiStreetMap, isOffline, setMap]);
 
   const background = showMumbaiStreetMap && !isOffline
     ? streetStatus === 'ready' ? tr("Street map") : streetStatus === 'loading' ? tr("Loading street map…") : tr("Coastline fallback")
@@ -96,10 +99,16 @@ export function LiveLocationMap({
   return (
     <div>
       <div className="relative">
-        <div ref={container} aria-label={tr("Location and marine forecast point")} className="ocean-map relative z-0 h-[350px] w-full rounded-xl sm:h-[430px]" />
-        <button type="button" onClick={() => center.current?.()}
-          className="absolute right-3 top-3 z-10 inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-bold text-slate-900 shadow-sm">
-          <LocateFixed className="h-4 w-4" /> {tr("Recenter")}</button>
+        <div ref={container} aria-label={tr("Location and marine forecast point")} className="ocean-map map-height relative z-0 w-full rounded-xl md:min-h-[26rem]" />
+        <div className="absolute right-2 top-2 z-10 flex max-w-[calc(100%-4.25rem)] flex-wrap justify-end gap-1.5">
+          <button type="button" onClick={toggleMoveMap} aria-pressed={moveMap}
+            className="map-drag-toggle touch-target hidden items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-bold text-slate-900 shadow-sm aria-pressed:bg-sky-700 aria-pressed:text-white">
+            <Hand className="h-4 w-4 shrink-0" /> {tr("Move map")}
+          </button>
+          <button type="button" onClick={() => center.current?.()}
+            className="touch-target inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-bold text-slate-900 shadow-sm">
+            <LocateFixed className="h-4 w-4 shrink-0" /> {tr("Recenter")}</button>
+        </div>
       </div>
       <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-600 dark:text-slate-300">
         <span><span className="text-blue-600 dark:text-blue-400" aria-hidden="true">●</span> {markerLabel}</span>

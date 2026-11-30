@@ -96,24 +96,24 @@ export const AuthorityView: React.FC<AuthorityViewProps> = ({
           </div>
           <div className="min-w-0">
             <span className="px-2 py-0.5 rounded text-[10px] font-extrabold bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300 uppercase tracking-wider">{tr("Coast Guard & Maritime Command")}</span>
-            <h1 className="text-lg sm:text-xl font-extrabold text-slate-900 dark:text-white mt-0.5 truncate">{tr("Coastal Hazard & Radar Control")}</h1>
-            <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">{tr("Sample vessel tracks, hazard zones and demo advisories")}</p>
+            <h1 className="text-lg sm:text-xl font-extrabold text-slate-900 dark:text-white mt-0.5 break-words">{tr("Coastal Hazard & Radar Control")}</h1>
+            <p className="text-[11px] text-slate-500 dark:text-slate-400 break-words">{tr("Sample vessel tracks, hazard zones and demo advisories")}</p>
           </div>
         </div>
 
         {/* Quick Stats Counter */}
-        <div className="flex items-center space-x-2 bg-slate-50 dark:bg-slate-800/80 p-2 rounded-2xl border border-slate-200 dark:border-slate-700 w-full sm:w-auto justify-around">
-          <div className="text-center px-2.5 border-r border-slate-200 dark:border-slate-700">
+        <div className="grid w-full grid-cols-3 gap-1 rounded-2xl border border-slate-200 bg-slate-50 p-2 dark:border-slate-700 dark:bg-slate-800/80 sm:w-auto">
+          <div className="min-w-0 break-words text-center px-1 sm:px-2.5 border-r border-slate-200 dark:border-slate-700">
             <div className="text-base font-extrabold text-emerald-600 dark:text-emerald-400">{activeFishingVessels.length}</div>
-            <div className="text-[9px] text-slate-500 font-bold uppercase">{tr("Crafts")}</div>
+            <div className="text-[11px] text-slate-600 font-bold dark:text-slate-300">{tr("Crafts")}</div>
           </div>
-          <div className="text-center px-2.5 border-r border-slate-200 dark:border-slate-700">
+          <div className="min-w-0 break-words text-center px-1 sm:px-2.5 border-r border-slate-200 dark:border-slate-700">
             <div className="text-base font-extrabold text-red-600 dark:text-red-400">{unsafeCells.length}</div>
-            <div className="text-[9px] text-slate-500 font-bold uppercase">{tr("Hazards")}</div>
+            <div className="text-[11px] text-slate-600 font-bold dark:text-slate-300">{tr("Hazards")}</div>
           </div>
-          <div className="text-center px-2.5">
+          <div className="min-w-0 break-words text-center px-1 sm:px-2.5">
             <div className="text-base font-extrabold text-amber-600 dark:text-amber-400">{advisories.length}</div>
-            <div className="text-[9px] text-slate-500 font-bold uppercase">{tr("Advisories")}</div>
+            <div className="text-[11px] text-slate-600 font-bold dark:text-slate-300">{tr("Advisories")}</div>
           </div>
         </div>
       </div>
@@ -121,10 +121,10 @@ export const AuthorityView: React.FC<AuthorityViewProps> = ({
       {/* Main Layout: Map + Broadcast Form */}
       <div className={mainLayoutCols}>
         {/* Map & Sector Risk Status (2 Cols on Desktop) */}
-        <div className="w-full space-y-3 lg:col-span-2">
-          <div className="flex justify-between items-center px-1">
+        <div className="w-full min-w-0 space-y-3 lg:col-span-2">
+          <div className="flex flex-wrap justify-between items-center gap-x-3 gap-y-1 px-1">
             <h2 className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white flex items-center space-x-1.5">
-              <Compass className="w-4 h-4 text-amber-600 dark:text-amber-400" />
+              <Compass className="w-4 h-4 shrink-0 text-amber-600 dark:text-amber-400" />
               <span>{tr("Coastal Risk Heatmap & Vessel Traffic")}</span>
             </h2>
             <span className="text-[10px] text-slate-500">{tr("Sample AIS tracks")}</span>
@@ -154,7 +154,7 @@ export const AuthorityView: React.FC<AuthorityViewProps> = ({
                   <button
                     key={c.cellId}
                     onClick={() => onSelectCell(c)}
-                    className={`p-2.5 rounded-2xl border text-left transition-all ${
+                    className={`min-w-0 p-2.5 rounded-2xl border text-left transition-all ${
                       selectedCell.cellId === c.cellId
                         ? 'ring-2 ring-sky-500 bg-sky-50 dark:bg-sky-950/60 border-sky-400'
                         : 'bg-slate-50 dark:bg-slate-900/60 border-slate-200 dark:border-slate-700 hover:bg-slate-100'
@@ -172,7 +172,7 @@ export const AuthorityView: React.FC<AuthorityViewProps> = ({
                         }`}
                       />
                     </div>
-                    <div className="text-[10px] text-slate-500 mt-0.5 truncate">{tr("{0} · {1} m · {2} km/h", tr(status), c.waveHeight, c.windSpeed)}</div>
+                    <div className="text-xs text-slate-600 dark:text-slate-300 mt-0.5 break-words">{tr("{0} · {1} m · {2} km/h", tr(status), c.waveHeight, c.windSpeed)}</div>
                   </button>
                 );
               })}
@@ -181,7 +181,7 @@ export const AuthorityView: React.FC<AuthorityViewProps> = ({
         </div>
 
         {/* Broadcast Marine Emergency Advisory Form (1 Col on Desktop, Stacked on Mobile) */}
-        <div className="w-full space-y-3">
+        <div className="w-full min-w-0 space-y-3">
           <div className="bg-white dark:bg-slate-800 rounded-3xl border border-slate-200 dark:border-slate-700 p-4 sm:p-5 shadow-sm space-y-3">
             <div className="flex items-center space-x-2 pb-2 border-b border-slate-200 dark:border-slate-700">
               <div className="p-1.5 rounded-xl bg-amber-100 dark:bg-amber-950 text-amber-700 dark:text-amber-400">
@@ -209,7 +209,7 @@ export const AuthorityView: React.FC<AuthorityViewProps> = ({
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-2">
+              <div className="grid grid-cols-1 gap-2 min-[400px]:grid-cols-2">
                 <div>
                   <label htmlFor="advisory-severity" className="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1">{tr("Severity Level")}</label>
                   <select
@@ -254,7 +254,7 @@ export const AuthorityView: React.FC<AuthorityViewProps> = ({
               <button
                 type="submit"
                 disabled={isOffline || saving}
-                className="w-full py-2.5 bg-amber-600 hover:bg-amber-500 text-white font-extrabold text-xs rounded-xl shadow-sm flex items-center justify-center space-x-1.5 transition-all"
+                className="touch-target w-full py-2.5 bg-amber-600 hover:bg-amber-500 text-white font-extrabold text-xs rounded-xl shadow-sm flex items-center justify-center space-x-1.5 transition-all"
               >
                 <Send className="w-3.5 h-3.5" />
                 <span>{saving ? tr("Saving…") : tr("Save demo advisory")}</span>
@@ -275,8 +275,8 @@ export const AuthorityView: React.FC<AuthorityViewProps> = ({
                   key={adv.id}
                   className="p-2.5 rounded-2xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-700 space-y-1 text-xs"
                 >
-                  <div className="flex items-center justify-between">
-                    <span className="font-extrabold text-slate-900 dark:text-white truncate">{tr(adv.title)}</span>
+                  <div className="flex flex-wrap items-center justify-between gap-1">
+                    <span className="font-extrabold text-slate-900 dark:text-white break-words">{tr(adv.title)}</span>
                     <span
                       className={`px-1.5 py-0.5 rounded text-[9px] font-extrabold ${
                         adv.severity === 'EMERGENCY'

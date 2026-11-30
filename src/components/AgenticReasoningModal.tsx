@@ -27,13 +27,13 @@ export const AgenticReasoningModal: React.FC<AgenticReasoningModalProps> = ({
     <Modal titleId="reasoning-title" onClose={onClose}>
       <div className="relative w-full max-w-3xl max-h-[90vh] bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden flex flex-col">
         {/* Modal Header */}
-        <div className="bg-slate-900 text-white p-4 border-b border-slate-800 flex justify-between items-center">
+        <div className="bg-slate-900 text-white p-4 border-b border-slate-800 flex shrink-0 justify-between items-center gap-2">
           <div className="flex items-center space-x-3">
             <div className="p-2 rounded-xl bg-sky-700 text-white">
               <Cpu className="w-5 h-5" />
             </div>
             <div>
-              <div className="flex items-center space-x-2">
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                 <span className="px-1.5 py-0.2 rounded text-[10px] font-extrabold bg-sky-800 text-sky-200">{tr("AGENTIC REASONING CHAIN")}</span>
                 <span className="text-[11px] text-slate-400 font-mono">{tr("Observe → Reason → Decide")}</span>
               </div>
@@ -44,14 +44,14 @@ export const AgenticReasoningModal: React.FC<AgenticReasoningModalProps> = ({
           <button
             onClick={onClose}
             aria-label={tr("Close dialog")}
-            className="p-1.5 rounded-lg bg-slate-800 text-slate-400 hover:text-white transition-all"
+            className="touch-target grid shrink-0 place-items-center rounded-lg bg-slate-800 p-1.5 text-slate-400 transition-colors hover:text-white"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
         {/* Modal Body: Reasoning Trace Flow */}
-        <div className="flex-1 overflow-y-auto p-5 space-y-3.5">
+        <div className="min-h-0 flex-1 overflow-y-auto p-4 space-y-3.5 sm:p-5">
           {/* Priority Rule Enforcement Notice */}
           <div className={`p-3.5 rounded-xl border text-xs flex items-start space-x-3 ${
             decision.safetyOverrideOccurred

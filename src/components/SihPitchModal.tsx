@@ -144,15 +144,15 @@ export const SihPitchModal: React.FC<SihPitchModalProps> = ({
 
   return (
     <Modal titleId="pitch-title" onClose={onClose}>
-      <div className="relative w-full max-w-2xl bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
+      <div className="pitch-dialog relative w-full max-w-2xl bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-2xl flex flex-col">
         {/* Header */}
-        <div className="p-5 bg-gradient-to-r from-sky-600 via-blue-600 to-indigo-700 text-white flex justify-between items-center">
+        <div className="flex shrink-0 items-center justify-between gap-2 bg-gradient-to-r from-sky-600 via-blue-600 to-indigo-700 p-4 text-white sm:p-5">
           <div className="flex items-center space-x-3">
             <div className="p-2 rounded-2xl bg-white/20">
               <Trophy className="w-6 h-6 text-amber-300" />
             </div>
             <div>
-              <div className="flex items-center space-x-2">
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                 <span className="px-2 py-0.5 rounded text-[10px] font-extrabold bg-amber-400 text-slate-950 uppercase">{tr("SIH 2026 Pitch Deck")}</span>
                 <span className="text-xs text-sky-100">{tr("Step")} {currentSlide + 1} {tr("of")} {slides.length}</span>
               </div>
@@ -160,13 +160,13 @@ export const SihPitchModal: React.FC<SihPitchModalProps> = ({
             </div>
           </div>
 
-          <button onClick={onClose} aria-label={tr("Close dialog")} className="p-2 rounded-xl bg-black/20 hover:bg-black/30 text-white">
+          <button onClick={onClose} aria-label={tr("Close dialog")} className="touch-target grid shrink-0 place-items-center rounded-xl bg-black/20 p-2 text-white hover:bg-black/30">
             <X className="w-5 h-5" />
           </button>
         </div>
 
         {/* Content */}
-        <div className="p-6 flex-1 overflow-y-auto">
+        <div className="pitch-content min-h-0 flex-1 overflow-y-auto p-4 sm:p-6">
           <div className="text-xs text-slate-500 dark:text-slate-400 mb-4 font-semibold">
             {slides[currentSlide].subtitle}
           </div>
@@ -174,9 +174,9 @@ export const SihPitchModal: React.FC<SihPitchModalProps> = ({
         </div>
 
         {/* Demo Scenario Presets for Judges */}
-        <div className="px-6 py-3 bg-slate-50 dark:bg-slate-950/60 border-t border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2 text-xs">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 bg-slate-50 px-4 py-3 text-xs dark:border-slate-800 dark:bg-slate-950/60 sm:px-6">
           <span className="text-slate-600 dark:text-slate-400 font-bold">{tr("1-Click Demo Scenarios:")}</span>
-          <div className="flex items-center space-x-1.5">
+          <div className="flex flex-wrap items-center gap-1.5">
             <button
               onClick={() => { onSetScenario('normal'); onClose(); }}
               className="px-2.5 py-1 rounded-lg bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 font-bold text-[11px]"

@@ -134,6 +134,103 @@ nav button {
   padding-bottom: env(safe-area-inset-bottom, 0px);
 }
 
+.app-shell {
+  padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px)
+    env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
+}
+
+@media (min-width: 768px) and (min-height: 560px) and (pointer: fine) {
+  .app-header {
+    position: sticky;
+    top: env(safe-area-inset-top, 0px);
+  }
+}
+
+@media (min-width: 640px) and (pointer: fine) {
+  .desktop-phone-preview { display: inline-flex; }
+}
+
+@media (pointer: coarse), (max-width: 639px) {
+  .touch-target { min-height: 44px; min-width: 44px; }
+
+  /* iOS zooms focused form fields when their text is smaller than 16px. */
+  input:not([type="checkbox"], [type="radio"]), select, textarea {
+    font-size: 16px;
+    min-height: 44px;
+    max-width: 100%;
+  }
+
+  .leaflet-container.ocean-map .leaflet-control-zoom a {
+    width: 44px;
+    height: 44px;
+    line-height: 44px;
+  }
+}
+
+@media (pointer: coarse) {
+  .map-drag-toggle { display: inline-flex; }
+}
+
+.map-panel {
+  container-type: inline-size;
+}
+
+@container (min-width: 36rem) {
+  .map-layers { width: auto; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+
+@container (max-width: 36rem) {
+  .ocean-map .map-marker-label { display: none; }
+
+  .ocean-map .leaflet-marker-icon:is(.custom-cell-marker, .custom-boat-marker, .harbor-marker) {
+    pointer-events: none;
+  }
+
+  .ocean-map :is(.map-cell-dot, .map-boat-symbol, .map-harbor-badge) {
+    pointer-events: auto;
+  }
+}
+
+.map-height {
+  height: 21rem;
+  height: clamp(15rem, 52svh, 25rem);
+}
+
+@media (pointer: coarse) and (max-height: 500px) {
+  .map-height { min-height: 0; }
+}
+
+.map-background-menu {
+  max-height: min(26rem, 65svh);
+}
+
+.ocean-map .leaflet-control-attribution {
+  white-space: normal;
+}
+
+.app-dialog {
+  position: fixed;
+  inset: var(--dialog-top, 0px) 0 auto;
+  height: 100vh;
+  height: var(--dialog-height, 100dvh);
+  padding-block: max(.75rem, env(safe-area-inset-top)) max(.75rem, env(safe-area-inset-bottom));
+  padding-inline: max(.75rem, env(safe-area-inset-left)) max(.75rem, env(safe-area-inset-right));
+  grid-template-rows: minmax(0, 1fr);
+  overflow: hidden;
+}
+
+.app-dialog > * {
+  min-width: 0;
+  max-height: 100%;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+}
+
+@media (max-height: 500px) {
+  .app-dialog > .pitch-dialog { display: block; }
+  .pitch-content { overflow: visible; }
+}
+
 .leaflet-container.ocean-map {
   background-color: #a5d3e6;
   background-image: linear-gradient(#ffffff30 1px, transparent 1px), linear-gradient(90deg, #ffffff30 1px, transparent 1px);

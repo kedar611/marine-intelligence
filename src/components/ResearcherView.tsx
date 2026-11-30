@@ -97,7 +97,7 @@ export const ResearcherView: React.FC<ResearcherViewProps> = ({
           </div>
           <div className="min-w-0">
             <span className="px-2 py-0.5 rounded text-[10px] font-extrabold bg-purple-100 dark:bg-purple-950 text-purple-800 dark:text-purple-300 uppercase tracking-wider">{tr("Ocean Analytics & Research")}</span>
-            <h1 className="text-lg sm:text-xl font-extrabold text-slate-900 dark:text-white mt-0.5 truncate">{tr("Marine Bio-Thermal Studio")}</h1>
+            <h1 className="text-lg sm:text-xl font-extrabold text-slate-900 dark:text-white mt-0.5 break-words">{tr("Marine Bio-Thermal Studio")}</h1>
             <p className="text-[11px] text-slate-500 dark:text-slate-400">{tr("Multi-variable correlations (Chlorophyll, SST, Currents, Catch)")}</p>
           </div>
         </div>
@@ -105,9 +105,9 @@ export const ResearcherView: React.FC<ResearcherViewProps> = ({
         <button
           onClick={handleExportCSV}
           disabled={queryResults.length === 0}
-          className="w-full sm:w-auto flex items-center justify-center space-x-1.5 px-3.5 py-2 bg-purple-600 hover:bg-purple-500 text-white text-xs font-bold rounded-2xl shadow-sm transition-all flex-shrink-0"
+          className="touch-target w-full sm:w-auto flex items-center justify-center space-x-1.5 px-3.5 py-2 bg-purple-600 hover:bg-purple-500 text-white text-xs font-bold rounded-2xl shadow-sm transition-all flex-shrink-0"
         >
-          <Download className="w-3.5 h-3.5" />
+          <Download className="w-3.5 h-3.5 shrink-0" />
           <span>{tr("Export matching cells")}</span>
         </button>
       </div>
@@ -133,7 +133,7 @@ export const ResearcherView: React.FC<ResearcherViewProps> = ({
         <div className="flex flex-wrap gap-2">
           {queryResults.map((cell) => (
             <button key={cell.cellId} onClick={() => onSelectCell(cell)} aria-pressed={selectedCell.cellId === cell.cellId}
-              className="rounded-lg border border-purple-300 px-2.5 py-1 text-xs font-bold aria-pressed:bg-purple-700 aria-pressed:text-white">{tr("Cell {0}", cell.cellId)}</button>
+              className="touch-target rounded-lg border border-purple-300 px-2.5 py-1 text-xs font-bold aria-pressed:bg-purple-700 aria-pressed:text-white">{tr("Cell {0}", cell.cellId)}</button>
           ))}
         </div>
       </section>
@@ -141,8 +141,8 @@ export const ResearcherView: React.FC<ResearcherViewProps> = ({
       {/* 2. SCIENTIFIC CHARTS: SCATTER & TIME-SERIES */}
       <div className={`grid ${chartGridCols} gap-4`}>
         {/* Chlorophyll vs SST Scatter Plot */}
-        <div className="bg-white dark:bg-slate-800 rounded-3xl border border-slate-200 dark:border-slate-700 p-4 sm:p-5 shadow-sm space-y-2">
-          <div className="flex justify-between items-start">
+        <div className="bg-white dark:bg-slate-800 rounded-3xl border border-slate-200 dark:border-slate-700 p-4 sm:p-5 shadow-sm min-w-0 space-y-2">
+          <div className="flex flex-wrap justify-between items-start gap-2">
             <div>
               <h3 className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white flex items-center space-x-1.5">
                 <Fish className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
@@ -153,7 +153,7 @@ export const ResearcherView: React.FC<ResearcherViewProps> = ({
             <span className="text-[10px] px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300 font-bold border border-emerald-200 dark:border-emerald-800 flex-shrink-0">{tr("Bio-Thermal")}</span>
           </div>
 
-          <div className="h-56 w-full pt-2">
+          <div className="h-56 w-full min-w-0 pt-2">
             {queryResults.length ? <ResponsiveContainer width="100%" height="100%">
               <ScatterChart margin={{ top: 10, right: 15, bottom: 25, left: 0 }}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" opacity={0.6} />
@@ -202,8 +202,8 @@ export const ResearcherView: React.FC<ResearcherViewProps> = ({
         </div>
 
         {/* Multi-Day Temporal Evolution */}
-        <div className="bg-white dark:bg-slate-800 rounded-3xl border border-slate-200 dark:border-slate-700 p-4 sm:p-5 shadow-sm space-y-2">
-          <div className="flex justify-between items-start">
+        <div className="bg-white dark:bg-slate-800 rounded-3xl border border-slate-200 dark:border-slate-700 p-4 sm:p-5 shadow-sm min-w-0 space-y-2">
+          <div className="flex flex-wrap justify-between items-start gap-2">
             <div>
               <h3 className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white flex items-center space-x-1.5">
                 <TrendingUp className="w-4 h-4 text-sky-600 dark:text-sky-400" />
@@ -225,7 +225,7 @@ export const ResearcherView: React.FC<ResearcherViewProps> = ({
             </select>
           </div>
 
-          <div className="h-56 w-full pt-2">
+          <div className="h-56 w-full min-w-0 pt-2">
             <ResponsiveContainer width="100%" height="100%">
               <LineChart data={timeSeriesData} margin={{ top: 10, right: 15, bottom: 5, left: 0 }}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" opacity={0.6} />
@@ -252,7 +252,7 @@ export const ResearcherView: React.FC<ResearcherViewProps> = ({
             </ResponsiveContainer>
           </div>
 
-          <div className="flex items-center justify-center space-x-4 text-[10px] pt-1">
+          <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-xs pt-1">
             <span className="flex items-center space-x-1 text-emerald-600 dark:text-emerald-400 font-bold">
               <span className="w-2 h-2 rounded-full bg-emerald-500"></span>
               <span>{tr("Chlorophyll")}</span>

@@ -36,8 +36,8 @@ function locate(): Promise<UserLocation> {
   });
 }
 
-const card = 'rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900';
-const action = 'inline-flex min-h-9 items-center justify-center gap-1.5 rounded-xl px-2.5 py-2 text-xs font-semibold disabled:opacity-50 sm:gap-2 sm:px-3.5 sm:text-sm';
+const card = 'min-w-0 break-words rounded-2xl border border-slate-200 bg-white p-3 shadow-sm dark:border-slate-800 dark:bg-slate-900 sm:p-4';
+const action = 'touch-target inline-flex min-h-9 max-w-full items-center justify-center gap-1.5 rounded-xl px-2.5 py-2 text-xs font-semibold disabled:opacity-50 sm:gap-2 sm:px-3.5 sm:text-sm';
 
 export function LiveConditions({ isOffline, language, stormFeed, compact = false }: {
   isOffline: boolean;
@@ -191,11 +191,11 @@ export function LiveConditions({ isOffline, language, stormFeed, compact = false
           <div className="flex flex-wrap gap-2">
             <button type="button" disabled={locating || isOffline} onClick={() => void updateLocation()}
               className={`${action} bg-sky-500 text-slate-950 hover:bg-sky-400`}>
-              <LocateFixed className="h-4 w-4" /> {locating ? tr("Finding location…") : location ? tr("Update location") : tr("Use my location")}
+              <LocateFixed className="h-4 w-4 shrink-0" /> {locating ? tr("Finding location…") : location ? tr("Update location") : tr("Use my location")}
             </button>
             <button type="button" disabled={loading || isOffline} onClick={() => void refresh()}
               className={`${action} border border-slate-500 hover:bg-white/10`}>
-              <RefreshCw className={`h-4 w-4 ${loading ? 'motion-safe:animate-spin' : ''}`} />
+              <RefreshCw className={`h-4 w-4 shrink-0 ${loading ? 'motion-safe:animate-spin' : ''}`} />
               {loading ? tr("Refreshing…") : tr("Refresh forecast")}
             </button>
             {location && <button type="button" onClick={clearLocation} className={`${action} text-sky-100 underline`}>{tr("Reset to Mumbai")}</button>}
@@ -207,11 +207,11 @@ export function LiveConditions({ isOffline, language, stormFeed, compact = false
         <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-white/15 pt-3">
           <button type="button" disabled={!listenAvailable} onClick={listen}
             className={`${action} bg-white text-slate-900 hover:bg-sky-100`}>
-            {playing ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4 text-sky-700" />}
+            {playing ? <VolumeX className="h-4 w-4 shrink-0" /> : <Volume2 className="h-4 w-4 shrink-0 text-sky-700" />}
             {playing ? tr("Stop listening") : tr("Listen to forecast")}
           </button>
           <button type="button" onClick={() => setReasoningOpen(true)} className={`${action} border border-slate-500 hover:bg-white/10`}>
-            <Info className="h-4 w-4" /> {tr("View agent reasoning")}</button>
+            <Info className="h-4 w-4 shrink-0" /> {tr("View agent reasoning")}</button>
           <p className={`text-xs ${review.attention ? 'font-semibold text-amber-200' : 'text-slate-200'}`}>{review.summary}</p>
         </div>
         {audioError && <p role="status" className="mt-2 text-xs text-amber-200">{tr(audioError)}</p>}
@@ -221,7 +221,7 @@ export function LiveConditions({ isOffline, language, stormFeed, compact = false
         {metrics.map(({ label, value, detail, icon: Icon, color }) => (
           <div className={card} key={label}>
             <p className="flex items-center justify-between gap-2 text-xs font-bold text-slate-600 dark:text-slate-300">
-              {label}<Icon className={`h-4 w-4 shrink-0 ${color}`} />
+              <span className="min-w-0">{label}</span><Icon className={`h-4 w-4 shrink-0 ${color}`} />
             </p>
             <p className="mt-1 text-xl font-extrabold sm:text-2xl">{value}</p>
             <p className="mt-0.5 text-xs text-slate-600 dark:text-slate-400">{detail}</p>

@@ -11,7 +11,20 @@ export function Modal({ titleId, onClose, children }: ModalProps) {
   useLayoutEffect(() => {
     const dialog = ref.current!;
     dialog.showModal();
-    return () => dialog.close();
+    const viewport = window.visualViewport;
+    const syncViewport = () => {
+      if (!viewport || viewport.scale !== 1) return;
+      dialog.style.setProperty('--dialog-height', `${viewport.height}px`);
+      dialog.style.setProperty('--dialog-top', `${viewport.offsetTop}px`);
+    };
+    syncViewport();
+    viewport?.addEventListener('resize', syncViewport);
+    viewport?.addEventListener('scroll', syncViewport);
+    return () => {
+      viewport?.removeEventListener('resize', syncViewport);
+      viewport?.removeEventListener('scroll', syncViewport);
+      dialog.close();
+    };
   }, []);
 
   return (
@@ -20,7 +33,7 @@ export function Modal({ titleId, onClose, children }: ModalProps) {
       aria-labelledby={titleId}
       onCancel={(event) => { event.preventDefault(); onClose(); }}
       onClick={(event) => { if (event.target === event.currentTarget) onClose(); }}
-      className="m-0 w-full h-full max-w-none max-h-none bg-transparent p-4 text-slate-900 dark:text-slate-100 backdrop:bg-slate-950/80 backdrop:backdrop-blur-sm open:grid place-items-center"
+      className="app-dialog m-0 w-full max-w-none max-h-none bg-transparent text-slate-900 dark:text-slate-100 backdrop:bg-slate-950/80 backdrop:backdrop-blur-sm open:grid place-items-center"
     >
       {children}
     </dialog>

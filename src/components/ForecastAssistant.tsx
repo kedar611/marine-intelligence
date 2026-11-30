@@ -41,7 +41,7 @@ export function ForecastAssistant({ review, sourceStatus }: { review: ForecastRe
       <div className="my-3 flex flex-wrap gap-1.5">
         {prompts.map(([intent, prompt]) => (
           <button key={intent} type="button" onClick={() => setQuestion(intent)}
-            className="rounded-full border border-sky-200 bg-sky-50 px-2.5 py-1 text-xs font-bold text-sky-950 hover:bg-sky-100 dark:border-sky-800 dark:bg-sky-950 dark:text-sky-100">
+            className="touch-target rounded-full border border-sky-200 bg-sky-50 px-2.5 py-1 text-xs font-bold text-sky-950 hover:bg-sky-100 dark:border-sky-800 dark:bg-sky-950 dark:text-sky-100">
             {tr(prompt)}
           </button>
         ))}
@@ -51,7 +51,7 @@ export function ForecastAssistant({ review, sourceStatus }: { review: ForecastRe
           placeholder={tr("Ask about the forecast")} maxLength={160}
           className="min-w-0 flex-1 rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-950" />
         <button type="submit" disabled={!input.trim()} aria-label={tr("Ask the assistant")}
-          className="rounded-xl bg-sky-700 px-3 text-white disabled:opacity-50"><Send className="h-4 w-4" /></button>
+          className="touch-target grid shrink-0 place-items-center rounded-xl bg-sky-700 px-3 text-white disabled:opacity-50"><Send className="h-4 w-4" /></button>
       </form>
       <p role="status" className="mt-3 text-sm leading-relaxed text-slate-700 dark:text-slate-200">{question ? answer : tr("Answers use the forecast and official bulletins shown here.")}</p>
     </section>
@@ -65,7 +65,7 @@ export function ForecastReasoning({ review, onClose }: { review: ForecastReview;
       <section className="max-h-[90vh] w-full max-w-xl space-y-3 overflow-y-auto rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
         <div className="flex items-center justify-between gap-2">
           <h2 id="forecast-reasoning-title" className="text-lg font-extrabold">{tr("Live forecast reasoning")}</h2>
-          <button type="button" onClick={onClose} aria-label={tr("Close reasoning")} className="rounded-md p-1 hover:bg-slate-200 dark:hover:bg-slate-800"><X className="h-5 w-5" /></button>
+          <button type="button" onClick={onClose} aria-label={tr("Close reasoning")} className="touch-target grid shrink-0 place-items-center rounded-md p-1 hover:bg-slate-200 dark:hover:bg-slate-800"><X className="h-5 w-5" /></button>
         </div>
         <ol className="space-y-2">
           {review.checks.map((check) => (
