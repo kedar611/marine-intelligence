@@ -3,7 +3,6 @@ import React, { useEffect, useRef, useState } from 'react';
 import L from 'leaflet';
 import {
   OceanGridCell,
-  OptimizedRoute,
   VesselTrack,
 } from '../types/marine';
 import {
@@ -11,17 +10,19 @@ import {
   RESTRICTED_ZONE_POLYGON,
   HARBOR_START_LOCATION
 } from '../data/mockOceanGrid';
-import { RotateCcw, Globe2, Hand, Route } from 'lucide-react';
+import { RotateCcw, Globe2, Hand } from 'lucide-react';
 import { PFZModelService, SafetyModelService } from '../services/aiModelsService';
 import { addOfflineCoastline, STREET_MAP } from '../services/mapBackgrounds';
 import { useMapTouch } from '../services/useMapTouch';
+import { cellBounds, drawSampleRoute } from '../services/mumbaiGridMap';
+import { GridCellPicker, SampleRouteStatus, type SampleRoute } from './SampleGridControls';
 import type { Translate } from '../i18n/messages';
 
 interface OceanMapProps {
   gridCells: OceanGridCell[];
   selectedCell: OceanGridCell;
   onSelectCell: (cell: OceanGridCell) => void;
-  sampleRoute?: { path: OptimizedRoute | null; caution: boolean; rationale: string };
+  sampleRoute?: SampleRoute;
   vessels: VesselTrack[];
   initialLayer?: MapLayer;
   isOffline?: boolean;
@@ -39,11 +40,6 @@ const DEMO_BOUNDS = L.latLngBounds([
 ]);
 
 const MAP_FIT = { paddingTopLeft: L.point(20, 24), paddingBottomRight: L.point(48, 24), maxZoom: 10, animate: false };
-
-function cellBounds({ lat, lon }: OceanGridCell) {
-  const halfCell = 0.05;
-  return L.latLngBounds([lat - halfCell, lon - halfCell], [lat + halfCell, lon + halfCell]);
-}
 
 function overviewBounds(cells: OceanGridCell[]) {
   const bounds = L.latLngBounds(DEMO_BOUNDS.getSouthWest(), DEMO_BOUNDS.getNorthEast());
@@ -122,7 +118,7 @@ export const InteractiveOceanMap: React.FC<OceanMapProps> = ({
   const { setMap, moveMap, toggleMoveMap } = useMapTouch();
   const showRoutes = sampleRoute !== undefined;
   const recommendedRoute = sampleRoute?.path;
-  const routeColor = sampleRoute?.caution ? '#b45309' : '#047857';
+  const caution = Boolean(sampleRoute?.caution);
 
   // Initialize Leaflet Map
   useEffect(() => {
@@ -215,30 +211,7 @@ export const InteractiveOceanMap: React.FC<OceanMapProps> = ({
     }
 
     // 3. Recommended Navigation Safe Route
-    if (recommendedRoute && recommendedRoute.waypoints.length > 0) {
-      const routeCoords = recommendedRoute.waypoints;
-      const routeOptions = { pane: 'sample-route', interactive: false, lineCap: 'round' } as const;
-      markersLayerRef.current.addLayer(L.polyline(routeCoords, { ...routeOptions, color: '#fff', weight: 7 }));
-      const routeLine = L.polyline(routeCoords, {
-        ...routeOptions, className: 'sample-route-line', color: routeColor, weight: 4, dashArray: '8, 6',
-      });
-      markersLayerRef.current.addLayer(routeLine);
-
-      // Route Waypoint Dots
-      routeCoords.forEach(([lat, lon], idx) => {
-        const isStart = idx === 0;
-        const isEnd = idx === routeCoords.length - 1;
-        const dotColor = isStart ? '#0284c7' : isEnd ? routeColor : '#f59e0b';
-        const dotIcon = L.divIcon({
-          className: "custom-waypoint",
-          html: `<div style="background:${dotColor}; width:12px; height:12px; border-radius:50%; border:2px solid #ffffff; box-shadow:0 0 6px rgba(0,0,0,0.4);"></div>`,
-          iconSize: [12, 12],
-          iconAnchor: [6, 6],
-        });
-        const marker = L.marker([lat, lon], { icon: dotIcon, interactive: false, keyboard: false });
-        markersLayerRef.current?.addLayer(marker);
-      });
-    }
+    if (recommendedRoute) drawSampleRoute(markersLayerRef.current, recommendedRoute, caution);
 
     // 4. Harbor Starting Location
     const harborIcon = L.divIcon({
@@ -369,7 +342,7 @@ export const InteractiveOceanMap: React.FC<OceanMapProps> = ({
       const sosMarker = L.marker([userBoat.lat, userBoat.lon], { icon: sosIcon, interactive: false, keyboard: false });
       markersLayerRef.current?.addLayer(sosMarker);
     }
-  }, [gridCells, selectedCell, onSelectCell, recommendedRoute, routeColor, vessels, showShippingLanes, showRestrictedZones, showVessels, mapLayer, isSosActive, tr]);
+  }, [gridCells, selectedCell, onSelectCell, recommendedRoute, caution, vessels, showShippingLanes, showRestrictedZones, showVessels, mapLayer, isSosActive, tr]);
 
   useEffect(() => {
     const map = mapInstanceRef.current;
@@ -517,15 +490,8 @@ export const InteractiveOceanMap: React.FC<OceanMapProps> = ({
       </div>
 
       {showRoutes && (
-        <div role="group" aria-label={tr("Grid cell")} className="grid grid-cols-4 gap-1.5 px-2 pb-2 sm:flex sm:flex-wrap sm:items-center sm:px-3">
-          <span className="col-span-4 text-xs font-bold">{tr("Grid cell")}</span>
-          {[...gridCells].sort((a, b) => a.cellId.localeCompare(b.cellId)).map((cell) => (
-            <button key={cell.cellId} type="button" onClick={() => onSelectCell(cell)}
-              aria-pressed={selectedCell.cellId === cell.cellId} aria-label={tr("Cell {0}", cell.cellId)}
-              className="touch-target min-w-9 rounded-lg border border-slate-300 px-2 py-1 text-xs font-extrabold aria-pressed:border-sky-700 aria-pressed:bg-sky-700 aria-pressed:text-white dark:border-slate-700">
-              {cell.cellId}
-            </button>
-          ))}
+        <div className="px-2 pb-2 sm:px-3">
+          <GridCellPicker cells={gridCells} selected={selectedCell.cellId} onSelect={onSelectCell} />
         </div>
       )}
 
@@ -542,25 +508,7 @@ export const InteractiveOceanMap: React.FC<OceanMapProps> = ({
         </div>
       </div>
 
-      {sampleRoute && (
-        <div role="status" className={`flex items-start gap-2 border-t px-3 py-2.5 text-xs ${
-          recommendedRoute && !sampleRoute.caution
-            ? 'border-emerald-200 bg-emerald-50 text-emerald-950 dark:border-emerald-900 dark:bg-emerald-950 dark:text-emerald-100'
-            : 'border-amber-200 bg-amber-50 text-amber-950 dark:border-amber-900 dark:bg-amber-950 dark:text-amber-100'
-        }`}>
-          <Route className="h-4 w-4 shrink-0" aria-hidden="true" />
-          <div className="min-w-0">
-            <p className="font-bold">{recommendedRoute?.name ?? tr("No sample route to Cell {0}", selectedCell.cellId)}</p>
-            {recommendedRoute && (
-              <p>
-                {tr("{0} km · {1} min outbound", recommendedRoute.distanceKm, recommendedRoute.estimatedTimeMinutes)}
-                {sampleRoute.caution && <> · {tr("Caution")}</>}
-              </p>
-            )}
-            {!recommendedRoute && <p className="mt-0.5">{sampleRoute.rationale}</p>}
-          </div>
-        </div>
-      )}
+      {sampleRoute && <SampleRouteStatus cellId={selectedCell.cellId} route={sampleRoute} />}
 
       {/* Map Footer Status Bar */}
       <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 px-3 py-2 text-xs dark:border-slate-800">

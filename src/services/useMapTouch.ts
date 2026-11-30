@@ -22,5 +22,5 @@ export function useMapTouch() {
     return () => touch.removeEventListener('change', update);
   }, [map, moveMap]);
 
-  return { setMap, moveMap, toggleMoveMap: () => setMoveMap((enabled) => !enabled) };
+  return { map, setMap, moveMap, toggleMoveMap: () => setMoveMap((enabled) => !enabled) };
 }

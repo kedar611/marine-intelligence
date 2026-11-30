@@ -4,7 +4,7 @@ import { Clock, Compass, Grid2X2, Info, LocateFixed, RefreshCw, Thermometer, The
 import { distanceBetweenPoints, loadLiveForecast, type LiveForecast, type UserLocation } from '../services/liveForecast';
 import { LiveLocationMap } from './LiveLocationMap';
 import { useOnlineRefresh } from '../services/useOnlineRefresh';
-import { AdvisoryPlayback } from '../services/voiceService';
+import { AdvisoryPlayback, AUDIO_ERROR } from '../services/voiceService';
 import { reading, reviewForecast } from '../services/forecastAgent';
 import type { LanguageCode } from '../types/marine';
 import { ForecastAssistant, ForecastReasoning } from './ForecastAssistant';
@@ -161,7 +161,7 @@ export function LiveConditions({ isOffline, language, stormFeed, compact = false
     setPlaying(true);
     AdvisoryPlayback.playForecast(language, forecast, (played) => {
       setPlaying(false);
-      if (!played) setAudioError("Your device has no available voice for the selected language. Try another language or check your device’s speech settings.");
+      if (!played) setAudioError(AUDIO_ERROR);
     });
   }
 

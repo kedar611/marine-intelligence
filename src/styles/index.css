@@ -210,6 +210,22 @@ nav button {
   white-space: normal;
 }
 
+.ocean-map .live-grid-label {
+  display: grid;
+  place-items: center;
+  border: 1.5px solid #fff;
+  border-radius: 6px;
+  background: #4c1d95;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 800;
+  box-shadow: 0 1px 4px #0f172a88;
+}
+
+.ocean-map .live-grid-label[aria-pressed="true"] {
+  background: #075985;
+}
+
 .app-dialog {
   position: fixed;
   inset: var(--dialog-top, 0px) 0 auto;

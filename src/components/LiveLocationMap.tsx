@@ -1,10 +1,15 @@
 import { useLocale } from '../i18n/LocaleProvider';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Hand, LocateFixed } from 'lucide-react';
 import L from 'leaflet';
 import { UserLocation } from '../services/liveForecast';
 import { addOfflineCoastline, STREET_MAP } from '../services/mapBackgrounds';
 import { useMapTouch } from '../services/useMapTouch';
+import { HARBOR_START_LOCATION, INITIAL_OCEAN_GRID } from '../data/mockOceanGrid';
+import { AgenticMarineCore } from '../services/agenticCore';
+import { cellBounds, drawSampleRoute } from '../services/mumbaiGridMap';
+import type { OceanGridCell } from '../types/marine';
+import { GridCellPicker, SampleRouteStatus } from './SampleGridControls';
 
 interface LiveLocationMapProps {
   location: UserLocation;
@@ -14,7 +19,9 @@ interface LiveLocationMapProps {
   isOffline: boolean;
 }
 
-const MUMBAI_VIEW = L.latLngBounds([18.48, 72.59], [19.11, 73.02]);
+const MUMBAI_VIEW = L.latLngBounds([18.92, 72.82], [19.05, 72.90]);
+INITIAL_OCEAN_GRID.forEach((cell) => MUMBAI_VIEW.extend(cellBounds(cell)));
+const MUMBAI_AREA = MUMBAI_VIEW.pad(0.3);
 
 export function LiveLocationMap({
   location, marinePoint, locationLabel, showMumbaiStreetMap, isOffline,
@@ -22,10 +29,17 @@ export function LiveLocationMap({
   const { tr } = useLocale();
   const markerLabel = locationLabel ?? tr("Your location");
   const container = useRef<HTMLDivElement>(null);
+  const activeMap = useRef<L.Map | null>(null);
   const center = useRef<(() => void) | null>(null);
   const [coastlineError, setCoastlineError] = useState(false);
   const [streetStatus, setStreetStatus] = useState<'loading' | 'ready' | 'unavailable'>('loading');
-  const { setMap, moveMap, toggleMoveMap } = useMapTouch();
+  const { map, setMap, moveMap, toggleMoveMap } = useMapTouch();
+  const [chosenCell, setChosenCell] = useState<OceanGridCell | null>(null);
+  const showMumbaiGrid = showMumbaiStreetMap || MUMBAI_AREA.contains([location.latitude, location.longitude]);
+  const selectedCell = showMumbaiGrid ? chosenCell : null;
+  const decision = useMemo(() => selectedCell && AgenticMarineCore.executeAgenticPipeline(selectedCell, 'normal', tr), [selectedCell, tr]);
+  const route = decision?.recommendedRoute;
+  const caution = decision?.verdictBadge === 'MODERATE_CAUTION';
   const marineLat = marinePoint?.latitude;
   const marineLon = marinePoint?.longitude;
 
@@ -33,8 +47,9 @@ export function LiveLocationMap({
     if (!container.current) return;
     const point: L.LatLngTuple = [location.latitude, location.longitude];
     const useStreetTiles = showMumbaiStreetMap && !isOffline;
-    const map = L.map(container.current, { minZoom: 2, maxZoom: useStreetTiles ? 19 : 13, scrollWheelZoom: false, zoomControl: false })
+    const map = L.map(container.current, { minZoom: 2, maxZoom: useStreetTiles ? 19 : 13, scrollWheelZoom: false, zoomControl: false, zoomSnap: 0.5 })
       .setView(point, 9);
+    activeMap.current = map;
     setMap(map);
     map.attributionControl?.setPrefix(false);
     L.control.zoom({ zoomInTitle: tr("Zoom in"), zoomOutTitle: tr("Zoom out") }).addTo(map);
@@ -43,6 +58,7 @@ export function LiveLocationMap({
     // The location view uses only the local coastline. Street tiles show the public Mumbai map.
     const pane = map.createPane('coastline');
     pane.style.zIndex = '180';
+    map.createPane('sample-route').style.zIndex = '410';
     const removeBackground = addOfflineCoastline(map, () => setCoastlineError(true), 'coastline', tr);
     if (useStreetTiles) {
       const tiles = L.tileLayer(STREET_MAP.url, {
@@ -66,9 +82,8 @@ export function LiveLocationMap({
     }).addTo(map);
     L.circleMarker(point, { radius: 7, color: '#fff', weight: 2, fillColor: '#2563eb', fillOpacity: 1 })
       .bindTooltip(markerLabel).addTo(map);
-    const bounds = showMumbaiStreetMap
-      ? L.latLngBounds(MUMBAI_VIEW.getSouthWest(), MUMBAI_VIEW.getNorthEast())
-      : accuracy.getBounds();
+    const bounds = accuracy.getBounds();
+    if (showMumbaiGrid) bounds.extend(MUMBAI_VIEW);
     if (marineLat !== undefined && marineLon !== undefined) {
       const forecastPoint: L.LatLngTuple = [marineLat, marineLon];
       L.circleMarker(forecastPoint, { radius: 6, color: '#fff', weight: 2, fillColor: '#0f766e', fillOpacity: 1 })
@@ -87,10 +102,47 @@ export function LiveLocationMap({
     return () => {
       observer.disconnect();
       center.current = null;
+      activeMap.current = null;
       removeBackground();
       map.remove();
     };
-  }, [location, markerLabel, tr, marineLat, marineLon, showMumbaiStreetMap, isOffline, setMap]);
+  }, [location, markerLabel, tr, marineLat, marineLon, showMumbaiStreetMap, showMumbaiGrid, isOffline, setMap]);
+
+  useEffect(() => {
+    if (!map || map !== activeMap.current || !showMumbaiGrid) return;
+    const layer = L.layerGroup().addTo(map);
+    INITIAL_OCEAN_GRID.forEach((cell) => {
+      const selected = selectedCell === cell;
+      const color = selected ? '#0369a1' : '#6d28d9';
+      const select = () => setChosenCell(cell);
+      L.rectangle(cellBounds(cell), {
+        className: 'marine-grid-cell',
+        color, weight: selected ? 3 : 2, fillOpacity: selected ? 0.32 : 0.18,
+      }).on('click', select).addTo(layer);
+      const label = document.createElement('span');
+      label.textContent = cell.cellId;
+      const marker = L.marker([cell.lat, cell.lon], {
+        icon: L.divIcon({ className: 'live-grid-label', html: label, iconSize: [27, 24], iconAnchor: [14, 12] }),
+        title: tr("Cell {0}", cell.cellId), zIndexOffset: selected ? 100 : 0,
+      }).on('click', select).addTo(layer);
+      const target = marker.getElement();
+      target?.setAttribute('aria-label', tr("Cell {0}", cell.cellId));
+      target?.setAttribute('aria-pressed', String(selected));
+      target?.setAttribute('data-live-cell', cell.cellId);
+      target?.addEventListener('keydown', (event) => {
+        if (event.key === ' ') { event.preventDefault(); select(); }
+      });
+    });
+    if (route) {
+      drawSampleRoute(layer, route, caution);
+      L.circleMarker([HARBOR_START_LOCATION.lat, HARBOR_START_LOCATION.lon], {
+        radius: 6, weight: 2, color: '#fff', fillColor: '#0284c7', fillOpacity: 1,
+      }).bindTooltip(tr("Sassoon Docks")).addTo(layer);
+      const bounds = L.latLngBounds(route.waypoints);
+      if (!map.getBounds().contains(bounds)) map.fitBounds(bounds, { padding: [26, 26], maxZoom: 10, animate: false });
+    }
+    return () => { layer.remove(); };
+  }, [map, showMumbaiGrid, selectedCell, route, caution, tr]);
 
   const background = showMumbaiStreetMap && !isOffline
     ? streetStatus === 'ready' ? tr("Street map") : streetStatus === 'loading' ? tr("Loading street map…") : tr("Coastline fallback")
@@ -98,6 +150,11 @@ export function LiveLocationMap({
 
   return (
     <div>
+      {showMumbaiGrid && (
+        <div className="mb-2.5">
+          <GridCellPicker cells={INITIAL_OCEAN_GRID} selected={selectedCell?.cellId} onSelect={setChosenCell} />
+        </div>
+      )}
       <div className="relative">
         <div ref={container} aria-label={tr("Location and marine forecast point")} className="ocean-map map-height relative z-0 w-full rounded-xl md:min-h-[26rem]" />
         <div className="absolute right-2 top-2 z-10 flex max-w-[calc(100%-4.25rem)] flex-wrap justify-end gap-1.5">
@@ -110,6 +167,13 @@ export function LiveLocationMap({
             <LocateFixed className="h-4 w-4 shrink-0" /> {tr("Recenter")}</button>
         </div>
       </div>
+      {selectedCell && decision && (
+        <div className="mt-2 overflow-hidden rounded-lg">
+          <SampleRouteStatus cellId={selectedCell.cellId} route={{
+            path: decision.recommendedRoute, caution, rationale: decision.decisionRationale,
+          }} />
+        </div>
+      )}
       <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-600 dark:text-slate-300">
         <span><span className="text-blue-600 dark:text-blue-400" aria-hidden="true">●</span> {markerLabel}</span>
         {marinePoint && <span><span className="text-teal-700 dark:text-teal-400" aria-hidden="true">●</span> {tr("Ocean model point")}</span>}

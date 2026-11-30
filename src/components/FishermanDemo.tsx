@@ -4,7 +4,7 @@ import { INITIAL_ADVISORIES, INITIAL_CATCH_REPORTS, INITIAL_VESSELS } from '../d
 import { AgenticMarineCore } from '../services/agenticCore';
 import { readLocal, writeLocal } from '../services/localStorage';
 import { cellsForScenario, SCENARIOS } from '../services/marineScenarios';
-import { AdvisoryPlayback } from '../services/voiceService';
+import { AdvisoryPlayback, AUDIO_ERROR } from '../services/voiceService';
 import type { CatchReport, LanguageCode, SystemScenario } from '../types/marine';
 import { AgenticReasoningModal } from './AgenticReasoningModal';
 import { CatchReportModal } from './CatchReportModal';
@@ -71,7 +71,7 @@ export default function FishermanDemo({ language, isOffline, compact, focusMap }
         </select>
         <button type="button" onClick={() => setModal('pitch')} className="rounded-lg border border-amber-300 px-2.5 py-1.5 font-semibold dark:border-amber-700">{tr("Judge pitch")}</button>
       </div>
-      {audioError && <p className="text-sm" role="status">{tr("Your device has no available voice for the selected language.")}</p>}
+      {audioError && <p className="text-sm" role="status">{tr(AUDIO_ERROR)}</p>}
       <FishermanView decision={decision} selectedCell={selectedCell} allCells={cells}
         onSelectCell={(cell) => setCellId(cell.cellId)} currentLang={language} isOffline={isOffline}
         vessels={INITIAL_VESSELS} advisories={INITIAL_ADVISORIES.filter((item) => item.active && item.affectedCells.includes(cellId))}
