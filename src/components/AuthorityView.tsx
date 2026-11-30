@@ -21,7 +21,7 @@ interface AuthorityViewProps {
   selectedCell: OceanGridCell;
   onSelectCell: (cell: OceanGridCell) => void;
   advisories: AuthorityAdvisory[];
-  onAddAdvisory: (advisory: AuthorityAdvisory) => boolean;
+  onAddAdvisory: (advisory: AuthorityAdvisory) => Promise<boolean>;
   vessels: VesselTrack[];
   isOffline: boolean;
   isSosActive: boolean;
@@ -44,8 +44,9 @@ export const AuthorityView: React.FC<AuthorityViewProps> = ({
   const [advisorySeverity, setAdvisorySeverity] = useState<AuthorityAdvisory['severity']>('WARNING');
   const [targetSector, setTargetSector] = useState('all');
   const [saveStatus, setSaveStatus] = useState('');
+  const [saving, setSaving] = useState(false);
 
-  const handleSaveAdvisory = (e: React.FormEvent) => {
+  const handleSaveAdvisory = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!advisoryTitle.trim() || !advisoryMsg.trim()) {
       setSaveStatus('Enter an advisory title and message.');
@@ -64,8 +65,11 @@ export const AuthorityView: React.FC<AuthorityViewProps> = ({
       active: true,
     };
 
-    if (!onAddAdvisory(newAdv)) {
-      setSaveStatus('This browser could not save the advisory.');
+    setSaving(true);
+    const saved = await onAddAdvisory(newAdv);
+    setSaving(false);
+    if (!saved) {
+      setSaveStatus('Could not save the advisory. Check your connection and authority session.');
       return;
     }
     setAdvisoryTitle('');
@@ -194,7 +198,7 @@ export const AuthorityView: React.FC<AuthorityViewProps> = ({
                   Create demo advisory
                 </h3>
                 <p className="text-[10px] text-slate-500 dark:text-slate-400">
-                  Appears in the Fisherman view for the selected cells on this browser.
+                  Saved as an exercise note for the selected cells on this browser.
                 </p>
               </div>
             </div>
@@ -267,10 +271,11 @@ export const AuthorityView: React.FC<AuthorityViewProps> = ({
 
               <button
                 type="submit"
+                disabled={isOffline || saving}
                 className="w-full py-2.5 bg-amber-600 hover:bg-amber-500 text-white font-extrabold text-xs rounded-xl shadow-sm flex items-center justify-center space-x-1.5 transition-all"
               >
                 <Send className="w-3.5 h-3.5" />
-                <span>Save demo advisory</span>
+                <span>{saving ? 'Saving…' : 'Save demo advisory'}</span>
               </button>
             </form>
           </div>

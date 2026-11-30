@@ -6,9 +6,10 @@ import { addOfflineCoastline } from '../services/mapBackgrounds';
 interface LiveLocationMapProps {
   location: UserLocation;
   marinePoint: { latitude: number; longitude: number } | null;
+  locationLabel?: string;
 }
 
-export function LiveLocationMap({ location, marinePoint }: LiveLocationMapProps) {
+export function LiveLocationMap({ location, marinePoint, locationLabel = 'Your location' }: LiveLocationMapProps) {
   const container = useRef<HTMLDivElement>(null);
   const [coastlineError, setCoastlineError] = useState(false);
   const marineLat = marinePoint?.latitude;
@@ -30,7 +31,7 @@ export function LiveLocationMap({ location, marinePoint }: LiveLocationMapProps)
       interactive: false,
     }).addTo(map);
     L.circleMarker(point, { radius: 7, color: '#fff', weight: 2, fillColor: '#2563eb', fillOpacity: 1 })
-      .bindTooltip('Your location').addTo(map);
+      .bindTooltip(locationLabel).addTo(map);
     const bounds = accuracy.getBounds();
     if (marineLat !== undefined && marineLon !== undefined) {
       const forecastPoint: L.LatLngTuple = [marineLat, marineLon];
@@ -46,13 +47,13 @@ export function LiveLocationMap({ location, marinePoint }: LiveLocationMapProps)
       removeBackground();
       map.remove();
     };
-  }, [location, marineLat, marineLon]);
+  }, [location, locationLabel, marineLat, marineLon]);
 
   return (
     <div>
       <div ref={container} aria-label="Location and marine forecast point" className="ocean-map relative z-0 h-72 w-full rounded-2xl" />
       <div className="mt-2 flex flex-wrap gap-3 text-xs text-slate-600 dark:text-slate-300">
-        <span><span className="text-blue-600 dark:text-blue-400" aria-hidden="true">●</span> Your location</span>
+        <span><span className="text-blue-600 dark:text-blue-400" aria-hidden="true">●</span> {locationLabel}</span>
         {marinePoint && <span><span className="text-teal-700 dark:text-teal-400" aria-hidden="true">●</span> Marine forecast point</span>}
         {coastlineError && <span role="status">Coastline unavailable</span>}
       </div>

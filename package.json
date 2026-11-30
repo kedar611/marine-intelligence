@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc && vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "authority:setup": "node scripts/setup-authority.mjs"
   },
   "dependencies": {
     "clsx": "^2.1.1",

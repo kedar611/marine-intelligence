@@ -1,11 +1,25 @@
-import { defineConfig } from 'vite';
+import { defineConfig, loadEnv } from 'vite';
 import react from '@vitejs/plugin-react';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
+import { authorityHandler } from './api/authority.js';
+import stormBulletins from './api/storm-bulletins.js';
+
+function localApi(server) {
+  const config = process.env.SAGARMITRA_AUTHORITY_CONFIG ||
+    loadEnv('authority-production', server.config.root, 'SAGARMITRA_').SAGARMITRA_AUTHORITY_CONFIG;
+  server.middlewares.use((req, res, next) => {
+    const path = req.url?.split('?')[0];
+    if (path === '/api/authority') return void authorityHandler(req, res, config);
+    if (path === '/api/storm-bulletins') return void stormBulletins(req, res);
+    next();
+  });
+}
 
 export default defineConfig({
   plugins: [
     react(),
+    { name: 'sagarmitra-local-api', configureServer: localApi, configurePreviewServer: localApi },
     {
       name: 'sagarmitra-offline-shell',
       apply: 'build',

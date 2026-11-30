@@ -1,9 +1,11 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { LocateFixed, RefreshCw } from 'lucide-react';
 import { distanceBetweenPoints, loadLiveForecast, type LiveForecast, type UserLocation } from '../services/liveForecast';
 import { LiveLocationMap } from './LiveLocationMap';
+import { useOnlineRefresh } from '../services/useOnlineRefresh';
 
-type LoadStage = 'locating' | 'loading' | null;
+const FORECAST_INTERVAL = 6 * 60 * 60 * 1000;
+const MUMBAI_COAST = { latitude: 18.56, longitude: 72.76, accuracy: 0 } satisfies UserLocation;
 
 function timeLabel(time: number, timezone: string) {
   return new Intl.DateTimeFormat('en-IN', {
@@ -38,78 +40,89 @@ const action = 'inline-flex items-center justify-center gap-2 rounded-xl px-3.5 
 export function LiveConditions({ isOffline }: { isOffline: boolean }) {
   const [location, setLocation] = useState<UserLocation | null>(null);
   const [forecast, setForecast] = useState<LiveForecast | null>(null);
-  const [stage, setStage] = useState<LoadStage>(null);
-  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [locating, setLocating] = useState(false);
+  const [forecastError, setForecastError] = useState('');
+  const [locationError, setLocationError] = useState('');
   const activeRequest = useRef<AbortController | null>(null);
+  const locationRequest = useRef<object | null>(null);
+  const point = location ?? MUMBAI_COAST;
 
   useEffect(() => () => {
-    activeRequest.current?.abort();
-    activeRequest.current = null;
+    locationRequest.current = null;
   }, []);
 
   useEffect(() => {
     if (isOffline) {
+      locationRequest.current = null;
+      setLocating(false);
+      setLoading(false);
+    }
+    return () => {
       activeRequest.current?.abort();
       activeRequest.current = null;
-      setStage(null);
-      setError('');
-    }
-  }, [isOffline]);
+    };
+  }, [isOffline, point]);
 
-  async function update(useDeviceLocation: boolean) {
-    if (isOffline) return;
-    activeRequest.current?.abort();
+  const refresh = useCallback(async () => {
+    if (isOffline || activeRequest.current) return;
     const request = new AbortController();
     activeRequest.current = request;
-    setError('');
-    let timeout = 0;
+    setForecastError('');
+    setLoading(true);
+    const timeout = window.setTimeout(() => request.abort(), 12000);
     try {
-      let point = location;
-      if (useDeviceLocation) {
-        setStage('locating');
-        point = await locate();
-        if (activeRequest.current !== request) return;
-        setLocation(point);
-        setForecast(null);
-      }
-      if (!point) return;
-
-      setStage('loading');
-      timeout = window.setTimeout(() => request.abort(), 12000);
       const data = await loadLiveForecast(point, request.signal);
       if (activeRequest.current === request) setForecast(data);
-    } catch (cause) {
-      if (activeRequest.current !== request) return;
-      setError(useDeviceLocation && !timeout && cause instanceof Error
-        ? cause.message
-        : 'The forecast service is unavailable right now. Try refreshing in a moment.');
+    } catch {
+      if (activeRequest.current === request) setForecastError('The forecast service is unavailable right now. Try refreshing in a moment.');
     } finally {
       window.clearTimeout(timeout);
       if (activeRequest.current === request) {
         activeRequest.current = null;
-        setStage(null);
+        setLoading(false);
+      }
+    }
+  }, [isOffline, point]);
+  useOnlineRefresh(!isOffline, FORECAST_INTERVAL, refresh);
+
+  async function updateLocation() {
+    const request = {};
+    locationRequest.current = request;
+    setLocating(true);
+    setLocationError('');
+    try {
+      const next = await locate();
+      if (locationRequest.current !== request) return;
+      setForecast(null);
+      setLocation(next);
+    } catch (cause) {
+      if (locationRequest.current === request && cause instanceof Error) setLocationError(cause.message);
+    } finally {
+      if (locationRequest.current === request) {
+        setLocating(false);
+        locationRequest.current = null;
       }
     }
   }
 
   function clearLocation() {
-    activeRequest.current?.abort();
-    activeRequest.current = null;
+    locationRequest.current = null;
+    setLocating(false);
     setLocation(null);
     setForecast(null);
-    setStage(null);
-    setError('');
+    setLocationError('');
   }
 
   const weather = forecast?.weather;
   const marine = forecast?.marine;
-  const marineDistance = location && marine ? distanceBetweenPoints(location, marine) : null;
+  const marineDistance = marine ? distanceBetweenPoints(point, marine) : null;
   const timezone = weather?.timezone ?? marine?.timezone ?? 'UTC';
   const hours = [...new Set([...(weather?.hourlyWind.keys() ?? []), ...(marine?.hourlyWaves.keys() ?? [])])]
     .filter((hour) => hour >= (forecast?.loadedAt ?? Date.now()))
     .sort((a, b) => a - b)
     .slice(0, 12);
-  const isBusy = stage !== null;
+  const area = location ? 'Your location' : 'Mumbai coast';
 
   return (
     <section aria-labelledby="live-conditions-title" className="space-y-4">
@@ -118,34 +131,32 @@ export function LiveConditions({ isOffline }: { isOffline: boolean }) {
           <div>
             <h1 id="live-conditions-title" className="text-xl font-extrabold">Live marine conditions</h1>
             <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
-              See the latest wind and wave forecasts for your location.
+              {area} · Refreshes every six hours while the app is open.
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
-            <button type="button" disabled={isBusy || isOffline} onClick={() => void update(true)}
+            <button type="button" disabled={locating || isOffline} onClick={() => void updateLocation()}
               className={`${action} bg-sky-700 text-white hover:bg-sky-800`}>
               <LocateFixed className="h-4 w-4" />
               {location ? 'Update location' : 'Use my location'}
             </button>
-            {location && (
-              <>
-                <button type="button" disabled={isBusy || isOffline} onClick={() => void update(false)}
+            <button type="button" disabled={loading || isOffline} onClick={() => void refresh()}
                   className={`${action} border border-slate-300 dark:border-slate-700`}>
                   <RefreshCw className="h-4 w-4" />
                   Refresh forecast
-                </button>
+            </button>
+            {location && (
                 <button type="button" onClick={clearLocation} className={`${action} text-slate-600 dark:text-slate-300`}>
                   Clear location
                 </button>
-              </>
             )}
           </div>
         </div>
         <p className="mt-3 text-xs text-slate-600 dark:text-slate-400">
-          Your browser asks for permission. Approximate coordinates go to Open-Meteo for forecasts. The map draws a bundled coastline without sending your location to a map provider. Your location stays in this view until you leave it or clear it.
+          The default forecast is for the Mumbai coast. If you allow location access, approximate coordinates go to Open-Meteo to look up your forecast.
         </p>
-        {stage && <p className="mt-3 text-sm" role="status">{stage === 'locating' ? 'Finding your location…' : 'Loading forecasts…'}</p>}
-        {error && <p className="mt-3 text-sm text-amber-900 dark:text-amber-300" role="alert">{error}</p>}
+        {(locating || loading) && <p className="mt-3 text-sm" role="status">{locating ? 'Finding your location…' : 'Loading forecasts…'}</p>}
+        {(locationError || forecastError) && <p className="mt-3 text-sm text-amber-900 dark:text-amber-300" role="alert">{locationError || forecastError}</p>}
         {isOffline && (
           <p className="mt-3 text-sm text-amber-900 dark:text-amber-300" role="status">
             {forecast ? 'Offline. Showing the last forecast loaded in this view.' : 'Connect to the internet to load live forecasts.'}
@@ -153,14 +164,28 @@ export function LiveConditions({ isOffline }: { isOffline: boolean }) {
         )}
       </div>
 
-      {location && (
-        <div className={card}>
-          <LiveLocationMap location={location} marinePoint={marine ?? null} />
+      <div className={card}>
+        <LiveLocationMap location={point} marinePoint={marine ?? null} locationLabel={area} />
+        {location && (
           <p className="mt-2 text-xs text-slate-600 dark:text-slate-400">
             {location.latitude.toFixed(4)}°, {location.longitude.toFixed(4)}° · Location accuracy about {Math.round(location.accuracy)} m
           </p>
-        </div>
-      )}
+        )}
+      </div>
+
+      <details className={card}>
+        <summary className="cursor-pointer font-bold">Ask the forecast assistant</summary>
+        <dl className="mt-3 space-y-2 text-sm">
+          <div><dt className="font-semibold">What are the wind and waves like?</dt>
+            <dd>{forecast
+              ? `${area}: wind ${valueLabel(weather?.windSpeed, 'km/h')}, wave height ${valueLabel(marine?.waveHeight, 'm', 2)}.`
+              : 'The forecast is unavailable. Connect and refresh to see wind and waves.'}</dd>
+          </div>
+          <div><dt className="font-semibold">Where do I check for storms?</dt>
+            <dd>Read the latest storm bulletins above and confirm their affected area and validity with the issuing authority.</dd>
+          </div>
+        </dl>
+      </details>
 
       {forecast && (
         <>
