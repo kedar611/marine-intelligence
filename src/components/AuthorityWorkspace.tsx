@@ -1,3 +1,4 @@
+import { useLocale } from '../i18n/LocaleProvider';
 import { useEffect, useMemo, useState } from 'react';
 import { Info, Volume2, VolumeX } from 'lucide-react';
 import { INITIAL_ADVISORIES, INITIAL_VESSELS } from '../data/mockOceanGrid';
@@ -18,6 +19,7 @@ interface WorkspaceProps {
 }
 
 export default function AuthorityWorkspace({ role, language, isOffline, onSessionExpired }: WorkspaceProps) {
+  const { tr } = useLocale();
   const [scenario, setScenario] = useState<SystemScenario>('normal');
   const [selectedId, setSelectedId] = useState('B2');
   const [playing, setPlaying] = useState(false);
@@ -43,10 +45,10 @@ export default function AuthorityWorkspace({ role, language, isOffline, onSessio
     }
     setAudioError('');
     setPlaying(true);
-    const decision = AgenticMarineCore.executeAgenticPipeline(selectedCell, scenario);
+    const decision = AgenticMarineCore.executeAgenticPipeline(selectedCell, scenario, tr);
     AdvisoryPlayback.play(language, decision.verdictBadge, (played) => {
       setPlaying(false);
-      if (!played) setAudioError('Install a voice for the selected language in your device’s speech settings.');
+      if (!played) setAudioError(tr("Install a voice for the selected language in your device’s speech settings."));
     });
   }
 
@@ -74,18 +76,18 @@ export default function AuthorityWorkspace({ role, language, isOffline, onSessio
       <div className="space-y-2 rounded-xl border border-sky-200 bg-sky-50 p-3 text-sm text-sky-950 dark:border-sky-800 dark:bg-sky-950 dark:text-sky-100">
         <div className="flex flex-wrap items-center gap-2">
           <Info className="h-4 w-4 shrink-0" />
-          <p className="mr-auto">Authority exercise workspace. The grid, vessel tracks and analytics use sample data.</p>
+          <p className="mr-auto">{tr("Authority exercise workspace. The grid, vessel tracks and analytics use sample data.")}</p>
           {role === 'authority' && (
             <>
-              <select aria-label="Exercise scenario" value={scenario} onChange={(event) => {
+              <select aria-label={tr("Exercise scenario")} value={scenario} onChange={(event) => {
                 const next = event.target.value as SystemScenario;
                 setScenario(next);
                 setSelectedId(next === 'restricted_zone_surge' ? 'B1' : 'B2');
               }} className="rounded-lg border bg-white px-2.5 py-1.5 dark:border-sky-800 dark:bg-slate-900">
-                {SCENARIOS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+                {SCENARIOS.map(([value, label]) => <option key={value} value={value}>{tr(label)}</option>)}
               </select>
               <button type="button" onClick={playVoice} className="inline-flex items-center gap-1.5 rounded-lg border border-sky-400 px-2.5 py-1.5 font-semibold">
-                {playing ? <><VolumeX className="h-4 w-4" /> Stop voice</> : <><Volume2 className="h-4 w-4" /> Listen to exercise</>}
+                {playing ? <><VolumeX className="h-4 w-4" /> {tr("Stop voice")}</> : <><Volume2 className="h-4 w-4" /> {tr("Listen to exercise")}</>}
               </button>
             </>
           )}

@@ -34,3 +34,22 @@ export async function getStormBulletins(signal: AbortSignal): Promise<StormBulle
   }
   return [...latest.values()].sort((a, b) => b.issuedAt - a.issuedAt).slice(0, 6);
 }
+import type { LanguageCode } from '../types/marine';
+
+
+export async function getOfficialHeadline(id: string, language: LanguageCode, signal: AbortSignal): Promise<string | null> {
+  if (!/^\d{8,20}$/.test(id)) return null;
+  const response = await fetch(`/api/storm-bulletins?notice=${id}`, { signal, credentials: 'omit' });
+  if (!response.ok) return null;
+  const notice = new DOMParser().parseFromString(await response.text(), 'application/xml');
+  if (notice.documentElement.localName !== 'alert') return null;
+
+  const infos = Array.from(notice.getElementsByTagNameNS('*', 'info'));
+  for (const info of infos) {
+    const value = (tag: string) => info.getElementsByTagNameNS('*', tag)[0]?.textContent?.trim() ?? '';
+    const code = value('language').toLowerCase().split(/[-_]/)[0];
+    const headline = value('headline');
+    if (code === language && headline) return headline.replace(/\s+/g, ' ');
+  }
+  return null;
+}

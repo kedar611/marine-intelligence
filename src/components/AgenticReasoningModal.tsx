@@ -1,3 +1,4 @@
+import { useLocale } from '../i18n/LocaleProvider';
 import React from 'react';
 import { Modal } from './Modal';
 import { AgentDecisionResult } from '../types/marine';
@@ -19,6 +20,7 @@ export const AgenticReasoningModal: React.FC<AgenticReasoningModalProps> = ({
   onClose,
   decision,
 }) => {
+  const { tr } = useLocale();
   if (!isOpen) return null;
 
   return (
@@ -32,20 +34,16 @@ export const AgenticReasoningModal: React.FC<AgenticReasoningModalProps> = ({
             </div>
             <div>
               <div className="flex items-center space-x-2">
-                <span className="px-1.5 py-0.2 rounded text-[10px] font-extrabold bg-sky-800 text-sky-200">
-                  AGENTIC REASONING CHAIN
-                </span>
-                <span className="text-[11px] text-slate-400 font-mono">Observe → Reason → Decide</span>
+                <span className="px-1.5 py-0.2 rounded text-[10px] font-extrabold bg-sky-800 text-sky-200">{tr("AGENTIC REASONING CHAIN")}</span>
+                <span className="text-[11px] text-slate-400 font-mono">{tr("Observe → Reason → Decide")}</span>
               </div>
-              <h2 id="reasoning-title" className="text-base font-extrabold text-white mt-0.5">
-                Multi-Agent Autonomous Decision Trace
-              </h2>
+              <h2 id="reasoning-title" className="text-base font-extrabold text-white mt-0.5">{tr("Multi-Agent Autonomous Decision Trace")}</h2>
             </div>
           </div>
 
           <button
             onClick={onClose}
-            aria-label="Close dialog"
+            aria-label={tr("Close dialog")}
             className="p-1.5 rounded-lg bg-slate-800 text-slate-400 hover:text-white transition-all"
           >
             <X className="w-4 h-4" />
@@ -63,7 +61,7 @@ export const AgenticReasoningModal: React.FC<AgenticReasoningModalProps> = ({
             <Zap className="w-4 h-4 flex-shrink-0 mt-0.5 text-amber-500" />
             <div>
               <strong className="text-slate-900 dark:text-white text-xs font-bold">
-                {decision.safetyOverrideOccurred ? '🚨 SAFETY OVERRIDE ACTIVE' : '✅ SAFETY & HABITAT SUITABILITY BALANCED'}
+                {decision.safetyOverrideOccurred ? tr("🚨 SAFETY OVERRIDE ACTIVE") : tr("✅ SAFETY & HABITAT SUITABILITY BALANCED")}
               </strong>
               <p className="mt-0.5 leading-relaxed text-[11px] text-slate-600 dark:text-slate-300">
                 {decision.decisionRationale}
@@ -94,18 +92,18 @@ export const AgenticReasoningModal: React.FC<AgenticReasoningModalProps> = ({
                         {step.stepNumber}
                       </span>
                       <strong className="text-xs font-bold text-slate-900 dark:text-white">{step.agentName}</strong>
-                      <span className="text-[10px] font-mono text-slate-500 uppercase">({step.action})</span>
+                      <span className="text-[10px] font-mono text-slate-500 uppercase">({tr(step.action)})</span>
                     </div>
                     <span className="text-[10px] font-mono text-slate-400">{step.timestamp}</span>
                   </div>
 
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-2 text-xs pt-1">
                     <div className="p-2.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700">
-                      <span className="text-slate-500 font-bold block text-[10px]">OBSERVATION:</span>
+                      <span className="text-slate-500 font-bold block text-[10px]">{tr("OBSERVATION:")}</span>
                       <span className="text-slate-800 dark:text-slate-200 text-[11px]">{step.observation}</span>
                     </div>
                     <div className="p-2.5 rounded-lg bg-sky-50/80 dark:bg-sky-950/40 border border-sky-200 dark:border-sky-800">
-                      <span className="text-sky-800 dark:text-sky-300 font-bold block text-[10px]">REASONING / INFERENCE:</span>
+                      <span className="text-sky-800 dark:text-sky-300 font-bold block text-[10px]">{tr("REASONING / INFERENCE:")}</span>
                       <span className="text-slate-800 dark:text-slate-200 text-[11px] font-medium">{step.inference}</span>
                     </div>
                   </div>
@@ -117,15 +115,12 @@ export const AgenticReasoningModal: React.FC<AgenticReasoningModalProps> = ({
 
         {/* Modal Footer */}
         <div className="bg-slate-50 dark:bg-slate-950 p-3.5 border-t border-slate-200 dark:border-slate-800 flex justify-between items-center text-xs">
-          <div className="text-slate-600 dark:text-slate-400 text-[11px]">
-            Final Output: <strong className="text-slate-900 dark:text-white">{decision.verdictText}</strong>
+          <div className="text-slate-600 dark:text-slate-400 text-[11px]">{tr("Final Output:")} <strong className="text-slate-900 dark:text-white">{decision.verdictText}</strong>
           </div>
           <button
             onClick={onClose}
             className="px-3.5 py-1.5 bg-sky-700 hover:bg-sky-600 text-white font-bold text-xs rounded-lg transition-all"
-          >
-            Close
-          </button>
+          >{tr("Close")}</button>
         </div>
       </div>
     </Modal>

@@ -5,7 +5,7 @@
 @layer base {
   body {
     @apply bg-slate-100 text-slate-900 antialiased overflow-x-hidden;
-    font-family: 'Inter', 'Noto Sans Devanagari', 'Noto Sans Tamil', 'Noto Sans Telugu', system-ui, sans-serif;
+    font-family: var(--locale-font, 'Inter'), system-ui, sans-serif;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
@@ -16,6 +16,17 @@
     text-size-adjust: 100%;
   }
 }
+
+html:is([lang="hi"], [lang="mr"]) { --locale-font: 'Noto Sans Devanagari'; }
+html[lang="bn"] { --locale-font: 'Noto Sans Bengali'; }
+html[lang="gu"] { --locale-font: 'Noto Sans Gujarati'; }
+html[lang="kn"] { --locale-font: 'Noto Sans Kannada'; }
+html[lang="ml"] { --locale-font: 'Noto Sans Malayalam'; }
+html[lang="or"] { --locale-font: 'Noto Sans Oriya'; }
+html[lang="ta"] { --locale-font: 'Noto Sans Tamil'; }
+html[lang="te"] { --locale-font: 'Noto Sans Telugu'; }
+
+.leaflet-container { font-family: var(--locale-font, 'Inter'), system-ui, sans-serif; }
 
 /* ─── Theme Variables ─────────────────────────────────────────────── */
 

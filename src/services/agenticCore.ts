@@ -1,3 +1,4 @@
+import { english, type Translate } from '../i18n/messages';
 import { OceanGridCell, AgentDecisionResult, AgentReasoningStep, SystemScenario } from '../types/marine';
 import { SafetyModelService, PFZModelService, AnomalyModelService, RouteOptimizationService } from './aiModelsService';
 import { HARBOR_START_LOCATION } from '../data/mockOceanGrid';
@@ -9,7 +10,8 @@ export class AgenticMarineCore {
    */
   public static executeAgenticPipeline(
     selectedCell: OceanGridCell,
-    scenario: SystemScenario = 'normal'
+    scenario: SystemScenario = 'normal',
+    tr: Translate = english
   ): AgentDecisionResult {
     const trace: AgentReasoningStep[] = [];
     let stepCount = 1;
@@ -17,48 +19,48 @@ export class AgenticMarineCore {
     // STEP 1: OBSERVE - Ingest & Fuse Data
     trace.push({
       stepNumber: stepCount++,
-      agentName: 'Data Fusion Agent',
+      agentName: tr("Data Fusion Agent"),
       action: 'INGEST_AND_ALIGN',
-      observation: `Received multi-source telemetry for Sector (Lat ${selectedCell.lat}, Lon ${selectedCell.lon}). Chlorophyll: ${selectedCell.chlorophyll} mg/m³, SST: ${selectedCell.sst}°C, Wind: ${selectedCell.windSpeed} km/h, Wave: ${selectedCell.waveHeight}m, Tide: ${selectedCell.tideHeight}m (${selectedCell.tide}).`,
-      inference: `Data fusion completed across 6 heterogeneous sources. Standardized 0.1° grid snapshot generated for Cell ${selectedCell.cellId}.`,
+      observation: tr("Received multi-source telemetry for Sector (Lat {0}, Lon {1}). Chlorophyll: {2} mg/m³, SST: {3}°C, Wind: {4} km/h, Wave: {5}m, Tide: {6}m ({7}).", selectedCell.lat, selectedCell.lon, selectedCell.chlorophyll, selectedCell.sst, selectedCell.windSpeed, selectedCell.waveHeight, selectedCell.tideHeight, selectedCell.tide),
+      inference: tr("Data fusion completed across 6 heterogeneous sources. Standardized 0.1° grid snapshot generated for Cell {0}.", selectedCell.cellId),
       status: 'completed',
       timestamp: '06:00:02 IST',
     });
 
     // STEP 2: SAFETY AGENT EVALUATION
-    const safetyAnalysis = SafetyModelService.evaluateSafety(selectedCell);
+    const safetyAnalysis = SafetyModelService.evaluateSafety(selectedCell, tr);
     trace.push({
       stepNumber: stepCount++,
-      agentName: 'Marine Safety Agent',
+      agentName: tr("Marine Safety Agent"),
       action: 'EVALUATE_SURFACE_SAFETY',
-      observation: `Wave height is ${selectedCell.waveHeight}m, Wind is ${selectedCell.windSpeed} km/h (${selectedCell.windDirection}° SW), Pressure is ${selectedCell.pressure} hPa, Restricted status: ${selectedCell.restrictedZone ? 'RESTRICTED' : 'CLEAR'}.`,
-      inference: `Safety Score evaluated at ${safetyAnalysis.safetyScore}/100 -> Status: ${safetyAnalysis.status}. ${safetyAnalysis.warnings[0] || 'Conditions within small-craft safety envelope.'}`,
+      observation: tr("Wave height is {0}m, Wind is {1} km/h ({2}° SW), Pressure is {3} hPa, Restricted status: {4}.", selectedCell.waveHeight, selectedCell.windSpeed, selectedCell.windDirection, selectedCell.pressure, selectedCell.restrictedZone ? tr("Restricted") : tr("Clear")),
+      inference: tr("Safety Score evaluated at {0}/100 -> Status: {1}. {2}", safetyAnalysis.safetyScore, tr(safetyAnalysis.status), safetyAnalysis.warnings[0] || tr("Conditions within small-craft safety envelope.")),
       status: safetyAnalysis.status === 'UNSAFE' ? 'alert' : 'completed',
       timestamp: '06:00:04 IST',
     });
 
     // STEP 3: PFZ BIOMASS AGENT EVALUATION
-    const pfzAnalysis = PFZModelService.evaluatePFZ(selectedCell);
+    const pfzAnalysis = PFZModelService.evaluatePFZ(selectedCell, tr);
     trace.push({
       stepNumber: stepCount++,
-      agentName: 'PFZ Bio-Thermal Agent',
+      agentName: tr("PFZ Bio-Thermal Agent"),
       action: 'ANALYZE_FISHING_SUITABILITY',
-      observation: `Chlorophyll-a productivity level: ${selectedCell.chlorophyll} mg/m³, Sea Surface Temp: ${selectedCell.sst}°C, Current velocity: ${selectedCell.currentSpeed} m/s, Historical catch benchmark: ${selectedCell.historicalCatch} kg.`,
-      inference: `PFZ Suitability Score: ${pfzAnalysis.suitabilityScore}% (${pfzAnalysis.category}). Demo feeding window: ${pfzAnalysis.optimalWindow}.`,
+      observation: tr("Chlorophyll-a productivity level: {0} mg/m³, Sea Surface Temp: {1}°C, Current velocity: {2} m/s, Historical catch benchmark: {3} kg.", selectedCell.chlorophyll, selectedCell.sst, selectedCell.currentSpeed, selectedCell.historicalCatch),
+      inference: tr("PFZ Suitability Score: {0}% ({1}). Demo feeding window: {2}.", pfzAnalysis.suitabilityScore, tr(pfzAnalysis.category), pfzAnalysis.optimalWindow),
       status: 'completed',
       timestamp: '06:00:06 IST',
     });
 
     // STEP 4: ANOMALY DETECTION AGENT
-    const anomalyAnalysis = AnomalyModelService.detectAnomalies(selectedCell);
+    const anomalyAnalysis = AnomalyModelService.detectAnomalies(selectedCell, tr);
     trace.push({
       stepNumber: stepCount++,
-      agentName: 'Marine Anomaly Agent',
+      agentName: tr("Marine Anomaly Agent"),
       action: 'RULE_BASED_ANOMALY_SCAN',
-      observation: `Demo anomaly index: ${anomalyAnalysis.isolationForestScore.toFixed(2)}. Risk Category: ${anomalyAnalysis.riskLevel}. Barometric pressure status: ${selectedCell.pressure >= 1006 ? 'NOMINAL' : 'SUB-NOMINAL'}.`,
+      observation: tr("Demo anomaly index: {0}. Risk Category: {1}. Barometric pressure status: {2}.", anomalyAnalysis.isolationForestScore.toFixed(2), tr(anomalyAnalysis.riskLevel), selectedCell.pressure >= 1006 ? tr("Nominal") : tr("SUB-NOMINAL")),
       inference: anomalyAnalysis.isAnomaly
-        ? `ANOMALY DETECTED: ${anomalyAnalysis.anomalousFeatures.join(', ')}.`
-        : 'Zero meteorological or oceanographic anomalies detected. Sea dynamics stable.',
+        ? tr("ANOMALY DETECTED: {0}.", anomalyAnalysis.anomalousFeatures.join(', '))
+        : tr("Zero meteorological or oceanographic anomalies detected. Sea dynamics stable."),
       status: anomalyAnalysis.isAnomaly ? 'alert' : 'completed',
       timestamp: '06:00:08 IST',
     });
@@ -66,16 +68,17 @@ export class AgenticMarineCore {
     // STEP 5: ROUTE OPTIMIZATION AGENT
     const optimizedRoute = RouteOptimizationService.calculateRoute(
       HARBOR_START_LOCATION,
-      selectedCell
+      selectedCell,
+      tr
     );
     trace.push({
       stepNumber: stepCount++,
-      agentName: 'Navigation & Route Agent',
+      agentName: tr("Navigation & Route Agent"),
       action: 'CHECK_DEMO_ROUTE',
-      observation: `Origin: ${HARBOR_START_LOCATION.name} -> Target: Cell ${selectedCell.cellId} (${selectedCell.distanceFromCoastKm} km offshore). Northern Shipping Lane cross-traffic: ${selectedCell.shippingActivity}.`,
+      observation: tr("Origin: {0} -> Target: Cell {1} ({2} km offshore). Northern Shipping Lane cross-traffic: {3}.", HARBOR_START_LOCATION.name, selectedCell.cellId, selectedCell.distanceFromCoastKm, tr(selectedCell.shippingActivity)),
       inference: !optimizedRoute.avoidsRestrictedZone || !optimizedRoute.avoidsShippingLane
-        ? 'The sample path intersects a marked hazard. The route will be hidden.'
-        : `Sample path remains outside the demo overlays. Outbound distance: ${optimizedRoute.distanceKm} km (~${optimizedRoute.estimatedTimeMinutes} min at 8.5 knots).`,
+        ? tr("The sample path intersects a marked hazard. The route will be hidden.")
+        : tr("Sample path remains outside the demo overlays. Outbound distance: {0} km (~{1} min at 8.5 knots).", optimizedRoute.distanceKm, optimizedRoute.estimatedTimeMinutes),
       status: optimizedRoute.avoidsRestrictedZone && optimizedRoute.avoidsShippingLane ? 'completed' : 'alert',
       timestamp: '06:00:09 IST',
     });
@@ -92,53 +95,53 @@ export class AgenticMarineCore {
       dispatchApproved = false;
       verdictBadge = 'DANGER_DO_NOT_GO';
       safetyOverrideOccurred = true;
-      verdictText = 'FISHING PROHIBITED: Restricted Military / Petroleum Enclave';
-      decisionRationale = `High bio-thermal potential (${pfzAnalysis.suitabilityScore}%) detected, but entry into ${selectedCell.restrictedZoneName || 'Sector B1'} is strictly banned by Indian Navy/Coast Guard regulations. Small crafts must stay clear.`;
+      verdictText = tr("FISHING PROHIBITED: Restricted Military / Petroleum Enclave");
+      decisionRationale = tr("High bio-thermal potential ({0}%) detected, but entry into {1} is strictly banned by Indian Navy/Coast Guard regulations. Small crafts must stay clear.", pfzAnalysis.suitabilityScore, tr(selectedCell.restrictedZoneName || "Sector B1"));
     } else if (scenario === 'cyclone_alert' || safetyAnalysis.status === 'UNSAFE') {
       dispatchApproved = false;
       verdictBadge = 'DANGER_DO_NOT_GO';
       safetyOverrideOccurred = true;
-      verdictText = 'UNSAFE SEA CONDITIONS: DO NOT GO FISHING';
-      decisionRationale = `PFZ Model indicates high potential (${pfzAnalysis.suitabilityScore}%), but Safety Model detected hazardous sea conditions (Waves: ${selectedCell.waveHeight}m, Wind: ${selectedCell.windSpeed} km/h, Pressure: ${selectedCell.pressure} hPa). The Agentic AI strictly prioritizes fisherman safety over catch potential. Stay in harbor.`;
+      verdictText = tr("UNSAFE SEA CONDITIONS: DO NOT GO FISHING");
+      decisionRationale = tr("PFZ Model indicates high potential ({0}%), but Safety Model detected hazardous sea conditions (Waves: {1}m, Wind: {2} km/h, Pressure: {3} hPa). The Agentic AI strictly prioritizes fisherman safety over catch potential. Stay in harbor.", pfzAnalysis.suitabilityScore, selectedCell.waveHeight, selectedCell.windSpeed, selectedCell.pressure);
     } else if (!optimizedRoute.avoidsRestrictedZone || !optimizedRoute.avoidsShippingLane) {
       dispatchApproved = false;
       verdictBadge = 'DANGER_DO_NOT_GO';
       safetyOverrideOccurred = true;
-      verdictText = 'NO CLEAR ROUTE IN THIS SCENARIO';
-      decisionRationale = 'The illustrative route crosses a marked hazard. No route is shown for this cell.';
+      verdictText = tr("NO CLEAR ROUTE IN THIS SCENARIO");
+      decisionRationale = tr("The illustrative route crosses a marked hazard. No route is shown for this cell.");
     } else if (safetyAnalysis.status === 'MODERATE') {
       dispatchApproved = true;
       verdictBadge = 'MODERATE_CAUTION';
-      verdictText = 'CONDITIONS MODERATE: Proceed With High Vigilance';
-      decisionRationale = `Favorable fishing potential (${pfzAnalysis.suitabilityScore}%) in early hours, but moderate afternoon swell (${selectedCell.waveHeight}m) and breeze (${selectedCell.windSpeed} km/h) forecasted. Undertake short trip only and return before afternoon deterioration.`;
+      verdictText = tr("CONDITIONS MODERATE: Proceed With High Vigilance");
+      decisionRationale = tr("Favorable fishing potential ({0}%) in early hours, but moderate afternoon swell ({1}m) and breeze ({2} km/h) forecasted. Undertake short trip only and return before afternoon deterioration.", pfzAnalysis.suitabilityScore, selectedCell.waveHeight, selectedCell.windSpeed);
     } else {
       dispatchApproved = true;
       verdictBadge = 'SAFE_TO_GO';
-      verdictText = 'FISHING CONDITIONS: SUITABLE & OPTIMAL';
-      decisionRationale = `Sea conditions are safe (Safety Score: ${safetyAnalysis.safetyScore}/100, Waves: ${selectedCell.waveHeight}m, Wind: ${selectedCell.windSpeed} km/h). PFZ Bio-thermal model identifies prime feeding concentration (Suitability: ${pfzAnalysis.suitabilityScore}%) with following tide stream.`;
+      verdictText = tr("FISHING CONDITIONS: SUITABLE & OPTIMAL");
+      decisionRationale = tr("Sea conditions are safe (Safety Score: {0}/100, Waves: {1}m, Wind: {2} km/h). PFZ Bio-thermal model identifies prime feeding concentration (Suitability: {3}%) with following tide stream.", safetyAnalysis.safetyScore, selectedCell.waveHeight, selectedCell.windSpeed, pfzAnalysis.suitabilityScore);
     }
 
     trace.push({
       stepNumber: stepCount++,
-      agentName: 'Agentic Core Synthesizer',
+      agentName: tr("Agentic Core Synthesizer"),
       action: 'SYNTHESIZE_ACTIONABLE_DECISION',
-      observation: `Safety Status: ${safetyAnalysis.status} (Score ${safetyAnalysis.safetyScore}) | PFZ Suitability: ${pfzAnalysis.suitabilityScore}% | Anomaly Risk: ${anomalyAnalysis.riskLevel}.`,
+      observation: tr("Safety Status: {0} (Score {1}) | PFZ Suitability: {2}% | Anomaly Risk: {3}.", tr(safetyAnalysis.status), safetyAnalysis.safetyScore, pfzAnalysis.suitabilityScore, tr(anomalyAnalysis.riskLevel)),
       inference: safetyOverrideOccurred
-        ? `[SAFETY OVERRIDE ENFORCED] High catch potential DOES NOT override life safety. Outputting NO-GO advisory.`
-        : 'The sample conditions and route support an outbound trip in this scenario.',
+        ? tr("[SAFETY OVERRIDE ENFORCED] High catch potential DOES NOT override life safety. Outputting NO-GO advisory.")
+        : tr("The sample conditions and route support an outbound trip in this scenario."),
       status: dispatchApproved ? 'completed' : 'overridden',
       timestamp: '06:00:11 IST',
     });
 
     const avoidInstructions: string[] = [];
     if (selectedCell.shippingActivity !== 'LOW') {
-      avoidInstructions.push('Avoid crossing Northern Shipping Corridor without active lookout');
+      avoidInstructions.push(tr("Avoid crossing Northern Shipping Corridor without active lookout"));
     }
     if (selectedCell.distanceFromCoastKm > 25) {
-      avoidInstructions.push('Do not venture past 15 nautical miles without VHF Channel 16 radio operational');
+      avoidInstructions.push(tr("Do not venture past 15 nautical miles without VHF Channel 16 radio operational"));
     }
     if (dispatchApproved) {
-      avoidInstructions.push(`Return to harbor before conditions deteriorate (${safetyAnalysis.recommendedReturnTime})`);
+      avoidInstructions.push(tr("Return to harbor before conditions deteriorate ({0})", safetyAnalysis.recommendedReturnTime));
     }
 
     return {
@@ -148,16 +151,16 @@ export class AgenticMarineCore {
       safetyScore: safetyAnalysis.safetyScore,
       pfzSuitabilityScore: pfzAnalysis.suitabilityScore,
       bestCell: selectedCell,
-      bestFishingWindow: dispatchApproved ? (verdictBadge === 'MODERATE_CAUTION' ? '06:00 – 09:00 IST' : '06:00 – 10:00 IST') : 'No departure window',
+      bestFishingWindow: dispatchApproved ? (verdictBadge === 'MODERATE_CAUTION' ? tr("06:00 – 09:00 IST") : tr("06:00 – 10:00 IST")) : tr("No departure window"),
       recommendedRoute: dispatchApproved ? optimizedRoute : null,
       hourlyForecast: dispatchApproved ? safetyAnalysis.hourlyForecast : safetyAnalysis.hourlyForecast.map((period) => ({
         ...period,
         status: 'UNSAFE',
-        note: 'Departure blocked in this scenario',
+        note: tr("Departure blocked in this scenario"),
       })),
       avoidInstructions,
       marineAnomalyLevel: anomalyAnalysis.riskLevel,
-      returnBefore: dispatchApproved ? safetyAnalysis.recommendedReturnTime : 'Do not depart',
+      returnBefore: dispatchApproved ? safetyAnalysis.recommendedReturnTime : tr("Do not depart"),
       lastUpdated: selectedCell.lastUpdated,
       reasoningTrace: trace,
       decisionRationale,

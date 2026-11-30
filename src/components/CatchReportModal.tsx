@@ -1,8 +1,9 @@
+import { useLocale } from '../i18n/LocaleProvider';
 import React, { useState } from 'react';
 import { OceanGridCell, CatchReport } from '../types/marine';
 import { Fish, X, Send, CheckCircle2 } from 'lucide-react';
 import { Modal } from './Modal';
-import { demoTimestamp } from '../services/localStorage';
+import { demoTimestamp, formatRecordedTime } from '../services/localStorage';
 
 interface CatchReportModalProps {
   onClose: () => void;
@@ -17,6 +18,7 @@ export const CatchReportModal: React.FC<CatchReportModalProps> = ({
   reports,
   onSubmitReport,
 }) => {
+  const { tr, locale } = useLocale();
   const [fishermanName, setFishermanName] = useState('');
   const [boatNumber, setBoatNumber] = useState('');
   const [species, setSpecies] = useState('');
@@ -30,7 +32,7 @@ export const CatchReportModal: React.FC<CatchReportModalProps> = ({
     const catchWeightKg = Number(weightKg);
     if (!fishermanName.trim() || !boatNumber.trim() || !species.trim() ||
         !weightKg || !Number.isFinite(catchWeightKg) || catchWeightKg < 0) {
-      setError('Enter a name, boat number, species and a nonnegative catch weight.');
+      setError("Enter a name, boat number, species and a nonnegative catch weight.");
       return;
     }
     const newReport: CatchReport = {
@@ -45,7 +47,7 @@ export const CatchReportModal: React.FC<CatchReportModalProps> = ({
     };
 
     if (!onSubmitReport(newReport)) {
-      setError('This browser could not save the report. Check that browser storage is enabled.');
+      setError("This browser could not save the report. Check that browser storage is enabled.");
       return;
     }
     setError('');
@@ -62,11 +64,11 @@ export const CatchReportModal: React.FC<CatchReportModalProps> = ({
               <Fish className="w-5 h-5" />
             </div>
             <div>
-              <h2 id="catch-report-title" className="text-sm font-extrabold">Catch report</h2>
-              <p className="text-[11px] text-slate-400">Sector {selectedCell.cellId} · Saved in this browser</p>
+              <h2 id="catch-report-title" className="text-sm font-extrabold">{tr("Catch report")}</h2>
+              <p className="text-[11px] text-slate-400">{tr("Sector {0} · Saved in this browser", selectedCell.cellId)}</p>
             </div>
           </div>
-          <button onClick={onClose} aria-label="Close catch report" className="p-1.5 rounded-lg text-slate-400 hover:text-white bg-slate-800">
+          <button onClick={onClose} aria-label={tr("Close catch report")} className="p-1.5 rounded-lg text-slate-400 hover:text-white bg-slate-800">
             <X className="w-4 h-4" />
           </button>
         </div>
@@ -76,13 +78,13 @@ export const CatchReportModal: React.FC<CatchReportModalProps> = ({
           {isSuccess ? (
             <div role="status" className="py-4 text-center space-y-2">
               <CheckCircle2 className="w-10 h-10 text-emerald-600 mx-auto animate-bounce" />
-              <h3 className="text-base font-bold text-slate-900 dark:text-white">Catch saved</h3>
+              <h3 className="text-base font-bold text-slate-900 dark:text-white">{tr("Catch saved")}</h3>
             </div>
           ) : (
             <>
               <div className="grid grid-cols-2 gap-2.5">
                 <div>
-                  <label htmlFor="catch-name" className="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1">Fisherman / Craft Name</label>
+                  <label htmlFor="catch-name" className="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1">{tr("Fisherman / Craft Name")}</label>
                   <input
                     id="catch-name"
                     type="text"
@@ -93,7 +95,7 @@ export const CatchReportModal: React.FC<CatchReportModalProps> = ({
                   />
                 </div>
                 <div>
-                  <label htmlFor="catch-boat" className="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1">Registration No.</label>
+                  <label htmlFor="catch-boat" className="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1">{tr("Registration No.")}</label>
                   <input
                     id="catch-boat"
                     type="text"
@@ -107,11 +109,11 @@ export const CatchReportModal: React.FC<CatchReportModalProps> = ({
 
               <div className="grid grid-cols-2 gap-2.5">
                 <div>
-                  <label htmlFor="catch-species" className="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1">Dominant Species</label>
+                  <label htmlFor="catch-species" className="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1">{tr("Dominant Species")}</label>
                   <input
                     id="catch-species"
                     type="text"
-                    placeholder={selectedCell.dominantSpecies[0]}
+                    placeholder={tr(selectedCell.dominantSpecies[0] ?? "")}
                     value={species}
                     onChange={(e) => setSpecies(e.target.value)}
                     className="w-full bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2 text-slate-900 dark:text-white text-xs focus:outline-none focus:border-sky-600"
@@ -119,7 +121,7 @@ export const CatchReportModal: React.FC<CatchReportModalProps> = ({
                   />
                 </div>
                 <div>
-                  <label htmlFor="catch-weight" className="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1">Catch Weight (kg)</label>
+                  <label htmlFor="catch-weight" className="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1">{tr("Catch Weight (kg)")}</label>
                   <input
                     id="catch-weight"
                     type="number"
@@ -134,7 +136,7 @@ export const CatchReportModal: React.FC<CatchReportModalProps> = ({
               </div>
 
               <div>
-                <label htmlFor="catch-notes" className="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1">Observed Sea State & Notes</label>
+                <label htmlFor="catch-notes" className="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1">{tr("Observed Sea State & Notes")}</label>
                 <textarea
                   id="catch-notes"
                   value={notes}
@@ -144,25 +146,23 @@ export const CatchReportModal: React.FC<CatchReportModalProps> = ({
                 />
               </div>
 
-              {error && <p role="alert" className="text-red-700 dark:text-red-300">{error}</p>}
+              {error && <p role="alert" className="text-red-700 dark:text-red-300">{tr(error)}</p>}
               <button
                 type="submit"
                 className="w-full py-2.5 rounded-xl bg-sky-700 hover:bg-sky-600 text-white font-bold text-xs flex items-center justify-center space-x-1.5 shadow-sm transition-all"
               >
                 <Send className="w-3.5 h-3.5" />
-                <span>Submit Field Observation</span>
+                <span>{tr("Submit Field Observation")}</span>
               </button>
             </>
           )}
         </form>
         {reports.length > 0 && (
           <div className="border-t border-slate-200 dark:border-slate-800 p-4 text-xs">
-            <h3 className="font-bold mb-2">Catch history for {selectedCell.cellId}</h3>
+            <h3 className="font-bold mb-2">{tr("Catch history for {0}", selectedCell.cellId)}</h3>
             <ul className="max-h-40 overflow-y-auto space-y-1">
               {reports.map((report) => (
-                <li key={report.id}>
-                  {report.species} · {report.catchWeightKg} kg · {report.timestamp}
-                </li>
+                <li key={report.id}>{tr("{0} · {1} kg · {2}", tr(report.species), report.catchWeightKg, formatRecordedTime(report.timestamp, locale))}</li>
               ))}
             </ul>
           </div>

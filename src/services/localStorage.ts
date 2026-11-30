@@ -20,9 +20,15 @@ export function writeLocal(key: string, value: unknown): boolean {
 }
 
 export function demoTimestamp() {
-  return new Intl.DateTimeFormat('en-IN', {
+  return new Date().toISOString();
+}
+
+export function formatRecordedTime(value: string, locale: string) {
+  const parsed = Date.parse(value.replace(/ IST$/, ' GMT+0530'));
+  if (!Number.isFinite(parsed)) return value;
+  return new Intl.DateTimeFormat(locale, {
     dateStyle: 'medium',
     timeStyle: 'short',
     timeZone: 'Asia/Kolkata',
-  }).format(new Date()) + ' IST';
+  }).format(parsed) + ' IST';
 }

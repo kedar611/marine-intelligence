@@ -1,3 +1,4 @@
+import { useLocale } from '../i18n/LocaleProvider';
 import { Compass, Globe, LockKeyhole, LogOut, Moon, Smartphone, Sun, WifiOff } from 'lucide-react';
 import { AppRole, LanguageCode } from '../types/marine';
 import { SUPPORTED_LANGUAGES, TRANSLATIONS } from '../services/languageService';
@@ -22,6 +23,7 @@ export function Navbar({
   currentRole, onRoleChange, currentLang, onOpenLangModal, signedIn, onSignIn, onSignOut,
   isDaylightMode, onToggleTheme, simulateOffline, onToggleOffline, phoneView, onTogglePhone,
 }: NavbarProps) {
+  const { tr } = useLocale();
   const t = TRANSLATIONS[currentLang];
   const language = SUPPORTED_LANGUAGES.find(({ code }) => code === currentLang);
   const roles: Array<[AppRole, string]> = [['fisherman', t.role_fisherman]];
@@ -40,25 +42,25 @@ export function Navbar({
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <button type="button" onClick={onToggleOffline} aria-pressed={simulateOffline} aria-label="Toggle offline preview"
+          <button type="button" onClick={onToggleOffline} aria-pressed={simulateOffline} aria-label={tr("Toggle offline preview")}
             className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 p-2 text-xs font-semibold aria-pressed:bg-amber-100 aria-pressed:text-amber-900 dark:border-slate-700">
-            <WifiOff className="h-4 w-4" /><span className="hidden md:inline">{simulateOffline ? 'Offline preview on' : 'Offline preview'}</span>
+            <WifiOff className="h-4 w-4" /><span className="hidden md:inline">{simulateOffline ? tr("Offline preview on") : tr("Offline preview")}</span>
           </button>
           {currentRole === 'fisherman' && <button type="button" onClick={onTogglePhone} aria-pressed={phoneView}
             className="hidden items-center gap-1.5 rounded-lg border border-slate-300 px-2.5 py-2 text-xs font-semibold aria-pressed:bg-sky-700 aria-pressed:text-white dark:border-slate-700 sm:inline-flex">
-            <Smartphone className="h-4 w-4" /> {phoneView ? 'Exit phone view' : 'Phone view'}
+            <Smartphone className="h-4 w-4" /> {phoneView ? tr("Exit phone view") : tr("Phone view")}
           </button>}
-          <button type="button" onClick={onToggleTheme} aria-label="Toggle theme" className="rounded-lg border border-slate-300 p-2 dark:border-slate-700">
+          <button type="button" onClick={onToggleTheme} aria-label={tr("Toggle theme")} className="rounded-lg border border-slate-300 p-2 dark:border-slate-700">
             {isDaylightMode ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
           </button>
-          <button type="button" onClick={onOpenLangModal} aria-label="Select language"
+          <button type="button" onClick={onOpenLangModal} aria-label={tr("Select language")}
             className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 px-2 py-1.5 text-sm dark:border-slate-700">
             <Globe className="h-4 w-4" /><span>{language?.nativeLabel}</span>
           </button>
         </div>
       </div>
       <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2 px-4 pb-3 sm:px-6">
-        <nav aria-label="App views" className="flex flex-wrap gap-1.5">
+        <nav aria-label={tr("App views")} className="flex flex-wrap gap-1.5">
           {roles.map(([role, label]) => (
             <button key={role} type="button" aria-current={role === currentRole ? 'page' : undefined}
               onClick={() => onRoleChange(role)}
@@ -69,7 +71,7 @@ export function Navbar({
         </nav>
         <button type="button" onClick={signedIn ? onSignOut : onSignIn}
           className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs font-semibold dark:border-slate-700 sm:text-sm">
-          {signedIn ? <><LogOut className="h-4 w-4" /> Sign out</> : <><LockKeyhole className="h-4 w-4" /> Authority login</>}
+          {signedIn ? <><LogOut className="h-4 w-4" /> {tr("Sign out")}</> : <><LockKeyhole className="h-4 w-4" /> {tr("Authority login")}</>}
         </button>
       </div>
     </header>

@@ -1,3 +1,4 @@
+import { english, type Translate } from '../i18n/messages';
 import { OceanGridCell } from '../types/marine';
 
 export interface RawDataSourceRecord {
@@ -29,46 +30,46 @@ export class DataFusionService {
   /**
    * Generates step-by-step audit trail for the Data Fusion Layer
    */
-  public static getFusionPipelineSteps(cell: OceanGridCell): FusedDataPipelineStep[] {
+  public static getFusionPipelineSteps(cell: OceanGridCell, tr: Translate = english): FusedDataPipelineStep[] {
     return [
       {
         stepIndex: 1,
-        title: 'JOB 1 — Multi-Source Ingestion',
-        description: 'The sample records represent satellite, weather, wave and current models, tide gauges, AIS, and fisheries logbooks.',
-        inputSummary: `6 Heterogeneous sources: Satellite @ 1km res, Weather @ 10km res, Ocean Buoy @ 5km res, Tide Gauge point-source, AIS stream @ 30s interval.`,
-        outputSummary: `Raw records retrieved with disparate timestamps and coordinate systems.`,
+        title: tr("JOB 1 — Multi-Source Ingestion"),
+        description: tr("The sample records represent satellite, weather, wave and current models, tide gauges, AIS, and fisheries logbooks."),
+        inputSummary: tr("6 Heterogeneous sources: Satellite @ 1km res, Weather @ 10km res, Ocean Buoy @ 5km res, Tide Gauge point-source, AIS stream @ 30s interval."),
+        outputSummary: tr("Raw records retrieved with disparate timestamps and coordinate systems."),
         status: 'SUCCESS',
       },
       {
         stepIndex: 2,
-        title: 'JOB 2 — Data Cleaning & Validation',
-        description: `Example checks for cloud-obscured readings, pressure (${cell.pressure} hPa), and tide height (${cell.tideHeight} m).`,
-        inputSummary: `Raw sensor values checked against oceanographic domain thresholds.`,
-        outputSummary: `Cleaned continuous variables without null or outlier values.`,
+        title: tr("JOB 2 — Data Cleaning & Validation"),
+        description: tr("Example checks for cloud-obscured readings, pressure ({0} hPa), and tide height ({1} m).", cell.pressure, cell.tideHeight),
+        inputSummary: tr("Raw sensor values checked against oceanographic domain thresholds."),
+        outputSummary: tr("Cleaned continuous variables without null or outlier values."),
         status: 'SUCCESS',
       },
       {
         stepIndex: 3,
-        title: 'JOB 3 — Spatial Alignment',
-        description: `Bilinear interpolation and geospatial binning into standard 0.1° x 0.1° coastal ocean grid cell. Point coordinates (Lat ${cell.lat}, Lon ${cell.lon}) mapped onto unified bounding polygon for Cell ${cell.cellId}.`,
-        inputSummary: `Coordinates mapped into discrete Grid Cell ${cell.cellId} (Lat ${cell.lat.toFixed(2)}, Lon ${cell.lon.toFixed(2)}).`,
-        outputSummary: `Harmonized spatial boundary assigned.`,
+        title: tr("JOB 3 — Spatial Alignment"),
+        description: tr("Bilinear interpolation and geospatial binning into standard 0.1° x 0.1° coastal ocean grid cell. Point coordinates (Lat {0}, Lon {1}) mapped onto unified bounding polygon for Cell {2}.", cell.lat, cell.lon, cell.cellId),
+        inputSummary: tr("Coordinates mapped into discrete Grid Cell {0} (Lat {1}, Lon {2}).", cell.cellId, cell.lat.toFixed(2), cell.lon.toFixed(2)),
+        outputSummary: tr("Harmonized spatial boundary assigned."),
         status: 'SUCCESS',
       },
       {
         stepIndex: 4,
-        title: 'JOB 4 — Temporal Synchronization',
-        description: `This sample illustrates how observations with different sampling rates could be aligned to ${cell.lastUpdated}.`,
-        inputSummary: `Multiple temporal timestamps transformed to standardized 06:00 IST baseline.`,
-        outputSummary: `Unified temporal snapshot generated for Cell ${cell.cellId}.`,
+        title: tr("JOB 4 — Temporal Synchronization"),
+        description: tr("This sample illustrates how observations with different sampling rates could be aligned to {0}.", cell.lastUpdated),
+        inputSummary: tr("Multiple temporal timestamps transformed to standardized 06:00 IST baseline."),
+        outputSummary: tr("Unified temporal snapshot generated for Cell {0}.", cell.cellId),
         status: 'SUCCESS',
       },
       {
         stepIndex: 5,
-        title: 'JOB 5 — Model-Ready Feature Vector Synthesis',
-        description: 'Transformed categorical values (Tide High/Low, Shipping Activity, Restricted Zone) and continuous variables into normalized numeric feature vector ready for Safety, PFZ, and Anomaly ML models.',
-        inputSummary: `12 Fused Parameters: [Chl: ${cell.chlorophyll}, SST: ${cell.sst}°C, Wind: ${cell.windSpeed}km/h, Rain: ${cell.rainfall}mm, Wave: ${cell.waveHeight}m, Curr: ${cell.currentSpeed}m/s, Tide: ${cell.tideHeight}m, Depth: ${cell.depthMeters}m, Catch: ${cell.historicalCatch}kg].`,
-        outputSummary: `12-dimensional normalized feature vector for inspection.`,
+        title: tr("JOB 5 — Model-Ready Feature Vector Synthesis"),
+        description: tr("Transformed categorical values (Tide High/Low, Shipping Activity, Restricted Zone) and continuous variables into normalized numeric feature vector ready for Safety, PFZ, and Anomaly ML models."),
+        inputSummary: tr("12 ocean and weather measurements from the selected grid cell."),
+        outputSummary: tr("12-dimensional normalized feature vector for inspection."),
         status: 'SUCCESS',
       },
     ];
@@ -77,83 +78,83 @@ export class DataFusionService {
   /**
    * Produces the raw data sources that contributed to a specific grid cell
    */
-  public static getRawSourceBreakdown(cell: OceanGridCell): RawDataSourceRecord[] {
+  public static getRawSourceBreakdown(cell: OceanGridCell, tr: Translate = english): RawDataSourceRecord[] {
     return [
       {
         sourceName: 'ISRO_Oceansat',
         rawParams: {
-          'Chlorophyll-a': `${cell.chlorophyll} mg/m³`,
-          'Sea Surface Temp (SST)': `${cell.sst} °C`,
-          'Ocean Colour Index': '0.74 (Phytoplankton Active)',
-          'Cloud Mask': 'Clear Sky (0% occlusion)',
+          [tr("Chlorophyll-a")]: tr("{0} mg/m³", cell.chlorophyll),
+          [tr("Sea Surface Temp (SST)")]: `${cell.sst} °C`,
+          [tr("Ocean Colour Index")]: tr("0.74 (Phytoplankton Active)"),
+          [tr("Cloud Mask")]: tr("Clear Sky (0% occlusion)"),
         },
         timestamp: '31 Aug 2026 04:30 IST',
-        spatialResolution: '1 km x 1 km raster',
-        originalCoordinates: `Lat ${cell.lat.toFixed(4)}, Lon ${cell.lon.toFixed(4)}`,
+        spatialResolution: tr("1 km x 1 km raster"),
+        originalCoordinates: tr("Lat {0}, Lon {1}", cell.lat.toFixed(4), cell.lon.toFixed(4)),
         qualityFlag: 'GOOD',
       },
       {
         sourceName: 'IMD_Weather',
         rawParams: {
-          'Surface Wind Speed': `${cell.windSpeed} km/h`,
-          'Wind Direction': `${cell.windDirection}° (SW Monsoonal Flow)`,
-          'Accumulated Rainfall': `${cell.rainfall} mm`,
-          'Atmospheric Pressure': `${cell.pressure} hPa`,
-          'Visibility': '9.5 km',
+          [tr("Surface Wind Speed")]: tr("{0} km/h", cell.windSpeed),
+          [tr("Wind Direction")]: tr("{0}° (SW Monsoonal Flow)", cell.windDirection),
+          [tr("Accumulated Rainfall")]: tr("{0} mm", cell.rainfall),
+          [tr("Atmospheric Pressure")]: tr("{0} hPa", cell.pressure),
+          [tr("Visibility")]: tr("9.5 km"),
         },
         timestamp: '31 Aug 2026 05:45 IST',
-        spatialResolution: '0.1° Numerical Weather Prediction (NWP)',
-        originalCoordinates: `Grid node (${cell.lat}, ${cell.lon})`,
+        spatialResolution: tr("0.1° Numerical Weather Prediction (NWP)"),
+        originalCoordinates: tr("Grid node ({0}, {1})", cell.lat, cell.lon),
         qualityFlag: 'GOOD',
       },
       {
         sourceName: 'INCOIS_Ocean',
         rawParams: {
-          'Significant Wave Height': `${cell.waveHeight} m`,
-          'Wave Peak Period': '6.8 sec',
-          'Surface Current Velocity': `${cell.currentSpeed} m/s`,
-          'Current Bearing': `${cell.currentDirection}°`,
-          'Sea Surface Salinity': '35.4 PSU',
+          [tr("Significant Wave Height")]: `${cell.waveHeight} m`,
+          [tr("Wave Peak Period")]: tr("6.8 sec"),
+          [tr("Surface Current Velocity")]: `${cell.currentSpeed} m/s`,
+          [tr("Current Bearing")]: `${cell.currentDirection}°`,
+          [tr("Sea Surface Salinity")]: tr("35.4 PSU"),
         },
         timestamp: '31 Aug 2026 05:00 IST',
-        spatialResolution: '1/12° Global Ocean Physics Model',
-        originalCoordinates: `Lat ${cell.lat.toFixed(3)}, Lon ${cell.lon.toFixed(3)}`,
+        spatialResolution: tr("1/12° Global Ocean Physics Model"),
+        originalCoordinates: tr("Lat {0}, Lon {1}", cell.lat.toFixed(3), cell.lon.toFixed(3)),
         qualityFlag: 'GOOD',
       },
       {
         sourceName: 'Tide_Gauge',
         rawParams: {
-          'Tide Phase': cell.tide,
-          'Water Level Height': `${cell.tideHeight} m (Above Chart Datum)`,
-          'Tidal Stream Rate': '0.3 knots',
+          [tr("Tide Phase")]: cell.tide,
+          [tr("Water Level Height")]: tr("{0} m (Above Chart Datum)", cell.tideHeight),
+          [tr("Tidal Stream Rate")]: tr("0.3 knots"),
         },
         timestamp: '31 Aug 2026 06:00 IST',
-        spatialResolution: 'Coastal Hydrographic Sensor',
-        originalCoordinates: 'Apollo Bunder / Sassoon Station',
+        spatialResolution: tr("Coastal Hydrographic Sensor"),
+        originalCoordinates: tr("Apollo Bunder / Sassoon Station"),
         qualityFlag: 'GOOD',
       },
       {
         sourceName: 'AIS_Vessel_Traffic',
         rawParams: {
-          'Vessel Density': `${cell.shippingActivity} Traffic Density`,
-          'Restricted Security Perimeter': cell.restrictedZone ? 'ACTIVE RESTRICTION' : 'CLEAR WATERS',
-          'Vessel Count in 5km Radius': cell.shippingActivity === 'HIGH' ? 14 : cell.shippingActivity === 'MEDIUM' ? 5 : 1,
+          [tr("Vessel Density")]: tr("{0} Traffic Density", cell.shippingActivity),
+          [tr("Restricted Security Perimeter")]: cell.restrictedZone ? tr("ACTIVE RESTRICTION") : tr("CLEAR WATERS"),
+          [tr("Vessel Count in 5km Radius")]: cell.shippingActivity === 'HIGH' ? 14 : cell.shippingActivity === 'MEDIUM' ? 5 : 1,
         },
         timestamp: '31 Aug 2026 05:58 IST',
-        spatialResolution: 'Real-time AIS Class A/B Transponder',
-        originalCoordinates: `Cell ${cell.cellId}`,
+        spatialResolution: tr("Real-time AIS Class A/B Transponder"),
+        originalCoordinates: tr("Cell {0}", cell.cellId),
         qualityFlag: 'GOOD',
       },
       {
         sourceName: 'Fisheries_Dept',
         rawParams: {
-          'Seasonal Catch Average': `${cell.historicalCatch} kg / voyage`,
-          'Dominant Pelagic Stocks': cell.dominantSpecies.join(', '),
-          'Bathymetry Sounding': `${cell.depthMeters} meters`,
+          [tr("Seasonal Catch Average")]: tr("{0} kg / voyage", cell.historicalCatch),
+          [tr("Dominant Pelagic Stocks")]: cell.dominantSpecies.join(', '),
+          [tr("Bathymetry Sounding")]: tr("{0} meters", cell.depthMeters),
         },
         timestamp: 'Historical Logbook 2024-2026',
-        spatialResolution: 'Fisheries Statistical Block 18-72',
-        originalCoordinates: `Block ${cell.cellId}`,
+        spatialResolution: tr("Fisheries Statistical Block 18-72"),
+        originalCoordinates: tr("Block {0}", cell.cellId),
         qualityFlag: 'GOOD',
       },
     ];
@@ -162,7 +163,7 @@ export class DataFusionService {
   /**
    * Generates model-ready normalized feature vector
    */
-  public static extractFeatureVector(cell: OceanGridCell): FeatureVector {
+  public static extractFeatureVector(cell: OceanGridCell, tr: Translate = english): FeatureVector {
     const raw = [
       cell.chlorophyll,
       cell.sst,
@@ -179,18 +180,18 @@ export class DataFusionService {
     ];
 
     const labels = [
-      'Chlorophyll-a (mg/m³)',
-      'SST (°C)',
-      'Wind Speed (km/h)',
-      'Rainfall (mm)',
-      'Pressure (hPa)',
-      'Wave Height (m)',
-      'Current Speed (m/s)',
-      'Tide Height (m)',
-      'Depth (m)',
-      'Shipping Density Index',
-      'Restricted Zone Flag',
-      'Historical Catch (kg)',
+      tr("Chlorophyll-a (mg/m³)"),
+      tr("SST (°C)"),
+      tr("Wind Speed (km/h)"),
+      tr("Rainfall (mm)"),
+      tr("Pressure (hPa)"),
+      tr("Wave Height (m)"),
+      tr("Current Speed (m/s)"),
+      tr("Tide Height (m)"),
+      tr("Depth (m)"),
+      tr("Shipping Density Index"),
+      tr("Restricted Zone Flag"),
+      tr("Historical Catch (kg)"),
     ];
 
     // Normalized between 0 and 1

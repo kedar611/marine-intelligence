@@ -1,3 +1,4 @@
+import { useLocale } from '../i18n/LocaleProvider';
 import React from 'react';
 import { Wifi, WifiOff, Battery, Signal, Monitor } from 'lucide-react';
 
@@ -14,6 +15,7 @@ export const MobileDeviceFrame: React.FC<MobileDeviceFrameProps> = ({
   onExitMobileView,
   footer,
 }) => {
+  const { tr } = useLocale();
   return (
     <div className="flex flex-col items-center justify-center py-4 px-2 min-h-[85vh] animate-fadeIn">
       {/* Presentation Switcher Header */}
@@ -23,9 +25,7 @@ export const MobileDeviceFrame: React.FC<MobileDeviceFrameProps> = ({
             <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
             <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500"></span>
           </span>
-          <span className="font-bold text-slate-700 dark:text-slate-300">
-            Smartphone preview
-          </span>
+          <span className="font-bold text-slate-700 dark:text-slate-300">{tr("Smartphone preview")}</span>
         </div>
 
         <button
@@ -33,7 +33,7 @@ export const MobileDeviceFrame: React.FC<MobileDeviceFrameProps> = ({
           className="flex items-center space-x-1 px-3 py-1 rounded-xl bg-slate-200 hover:bg-slate-300 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 font-bold transition-all shadow-sm"
         >
           <Monitor className="w-3.5 h-3.5 text-sky-600 dark:text-sky-400" />
-          <span>Exit to Full Desktop</span>
+          <span>{tr("Exit to Full Desktop")}</span>
         </button>
       </div>
 

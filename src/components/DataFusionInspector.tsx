@@ -1,3 +1,4 @@
+import { useLocale } from '../i18n/LocaleProvider';
 import React, { useState } from 'react';
 import { OceanGridCell } from '../types/marine';
 import { DataFusionService } from '../services/dataFusionService';
@@ -29,11 +30,12 @@ export const DataFusionInspector: React.FC<DataFusionInspectorProps> = ({
   onSelectCell,
   isInsideDeviceFrame = false,
 }) => {
+  const { tr } = useLocale();
   const [activeTab, setActiveTab] = useState<'cell_focus' | 'pipeline_steps' | 'raw_sources' | 'vector'>('cell_focus');
 
-  const pipelineSteps = DataFusionService.getFusionPipelineSteps(selectedCell);
-  const rawSources = DataFusionService.getRawSourceBreakdown(selectedCell);
-  const featureVector = DataFusionService.extractFeatureVector(selectedCell);
+  const pipelineSteps = DataFusionService.getFusionPipelineSteps(selectedCell, tr);
+  const rawSources = DataFusionService.getRawSourceBreakdown(selectedCell, tr);
+  const featureVector = DataFusionService.extractFeatureVector(selectedCell, tr);
 
   return (
     <div className="space-y-4">
@@ -44,23 +46,17 @@ export const DataFusionInspector: React.FC<DataFusionInspectorProps> = ({
             <Database className="w-6 h-6" />
           </div>
           <div className="min-w-0">
-            <span className="px-2 py-0.5 rounded text-[10px] font-extrabold bg-teal-100 dark:bg-teal-950 text-teal-800 dark:text-teal-300 uppercase tracking-wider">
-              Data Fusion Layer
-            </span>
-            <h1 className="text-lg sm:text-xl font-extrabold text-slate-900 dark:text-white mt-0.5 truncate">
-              Grid Cell {selectedCell.cellId} Telemetry
-            </h1>
-            <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
-              Sample satellite, radar, buoy and AIS records
-            </p>
+            <span className="px-2 py-0.5 rounded text-[10px] font-extrabold bg-teal-100 dark:bg-teal-950 text-teal-800 dark:text-teal-300 uppercase tracking-wider">{tr("Data Fusion Layer")}</span>
+            <h1 className="text-lg sm:text-xl font-extrabold text-slate-900 dark:text-white mt-0.5 truncate">{tr("Grid Cell {0} Telemetry", selectedCell.cellId)}</h1>
+            <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">{tr("Sample satellite, radar, buoy and AIS records")}</p>
           </div>
         </div>
 
         {/* Cell Selector Dropdown */}
         <div className="flex items-center space-x-1.5 bg-slate-100 dark:bg-slate-800 px-3 py-1.5 rounded-2xl border border-slate-200 dark:border-slate-700 w-full sm:w-auto justify-between sm:justify-start">
-          <span className="text-xs text-slate-600 dark:text-slate-300 font-bold">Cell:</span>
+          <span className="text-xs text-slate-600 dark:text-slate-300 font-bold">{tr("Cell:")}</span>
           <select
-            aria-label="Grid cell"
+            aria-label={tr("Grid cell")}
             value={selectedCell.cellId}
             onChange={(e) => {
               const c = allCells.find((cell) => cell.cellId === e.target.value);
@@ -69,8 +65,7 @@ export const DataFusionInspector: React.FC<DataFusionInspectorProps> = ({
             className="bg-white dark:bg-slate-900 text-teal-700 dark:text-teal-300 font-extrabold border border-slate-300 dark:border-slate-700 rounded-xl px-2.5 py-1 text-xs focus:outline-none cursor-pointer"
           >
             {allCells.map((c) => (
-              <option key={c.cellId} value={c.cellId}>
-                Cell {c.cellId} {c.cellId === 'B2' ? '★ (SIH Target)' : ''}
+              <option key={c.cellId} value={c.cellId}>{tr("Cell")} {c.cellId} {c.cellId === 'B2' ? tr("★ (SIH Target)") : ''}
               </option>
             ))}
           </select>
@@ -86,9 +81,7 @@ export const DataFusionInspector: React.FC<DataFusionInspectorProps> = ({
               ? 'bg-teal-600 text-white shadow-sm'
               : 'text-slate-600 dark:text-slate-400 bg-white dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 hover:bg-slate-100'
           }`}
-        >
-          📍 Cell {selectedCell.cellId} Telemetry
-        </button>
+        >{tr("📍 Cell {0} Telemetry", selectedCell.cellId)}</button>
         <button
           onClick={() => setActiveTab('pipeline_steps')}
           className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all whitespace-nowrap flex-shrink-0 ${
@@ -96,9 +89,7 @@ export const DataFusionInspector: React.FC<DataFusionInspectorProps> = ({
               ? 'bg-teal-600 text-white shadow-sm'
               : 'text-slate-600 dark:text-slate-400 bg-white dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 hover:bg-slate-100'
           }`}
-        >
-          ⚙️ 5 Fusion Jobs
-        </button>
+        >{tr("⚙️ 5 Fusion Jobs")}</button>
         <button
           onClick={() => setActiveTab('raw_sources')}
           className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all whitespace-nowrap flex-shrink-0 ${
@@ -106,9 +97,7 @@ export const DataFusionInspector: React.FC<DataFusionInspectorProps> = ({
               ? 'bg-teal-600 text-white shadow-sm'
               : 'text-slate-600 dark:text-slate-400 bg-white dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 hover:bg-slate-100'
           }`}
-        >
-          📡 Raw Sources
-        </button>
+        >{tr("📡 Raw Sources")}</button>
         <button
           onClick={() => setActiveTab('vector')}
           className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all whitespace-nowrap flex-shrink-0 ${
@@ -116,9 +105,7 @@ export const DataFusionInspector: React.FC<DataFusionInspectorProps> = ({
               ? 'bg-teal-600 text-white shadow-sm'
               : 'text-slate-600 dark:text-slate-400 bg-white dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 hover:bg-slate-100'
           }`}
-        >
-          🔢 12D Vector
-        </button>
+        >{tr("🔢 12D Vector")}</button>
       </div>
 
       {/* TAB 1: EXACT GRID CELL B2 INSPECTOR */}
@@ -129,9 +116,7 @@ export const DataFusionInspector: React.FC<DataFusionInspectorProps> = ({
             <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-slate-200 dark:border-slate-700">
               <div className="flex items-center space-x-2">
                 <span className="w-2.5 h-2.5 rounded-full bg-teal-500 animate-pulse"></span>
-                <h2 className="text-sm sm:text-base font-extrabold text-slate-900 dark:text-white">
-                  Cell {selectedCell.cellId} Fused Telemetry Matrix
-                </h2>
+                <h2 className="text-sm sm:text-base font-extrabold text-slate-900 dark:text-white">{tr("Cell {0} Fused Telemetry Matrix", selectedCell.cellId)}</h2>
               </div>
               <span className="text-[10px] font-bold text-teal-800 dark:text-teal-300 bg-teal-50 dark:bg-teal-950 px-2.5 py-0.5 rounded-full border border-teal-200 dark:border-teal-800">
                 {selectedCell.lastUpdated}
@@ -144,7 +129,7 @@ export const DataFusionInspector: React.FC<DataFusionInspectorProps> = ({
               <div className="p-3 rounded-2xl bg-slate-50 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-700/80 flex items-center justify-between">
                 <div className="flex items-center space-x-2 min-w-0">
                   <Compass className="w-4 h-4 text-sky-600 flex-shrink-0" />
-                  <span className="text-xs text-slate-500 dark:text-slate-400 font-semibold truncate">Coordinates</span>
+                  <span className="text-xs text-slate-500 dark:text-slate-400 font-semibold truncate">{tr("Coordinates")}</span>
                 </div>
                 <span className="text-xs text-slate-900 dark:text-white font-mono font-extrabold text-right">
                   {selectedCell.lat.toFixed(2)}°N, {selectedCell.lon.toFixed(2)}°E
@@ -155,18 +140,16 @@ export const DataFusionInspector: React.FC<DataFusionInspectorProps> = ({
               <div className="p-3 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/70 flex items-center justify-between">
                 <div className="flex items-center space-x-2 min-w-0">
                   <Fish className="w-4 h-4 text-emerald-600 flex-shrink-0" />
-                  <span className="text-xs text-emerald-900 dark:text-emerald-300 font-bold truncate">Chlorophyll-a</span>
+                  <span className="text-xs text-emerald-900 dark:text-emerald-300 font-bold truncate">{tr("Chlorophyll-a")}</span>
                 </div>
-                <span className="text-xs text-emerald-700 dark:text-emerald-300 font-mono font-extrabold text-right">
-                  {selectedCell.chlorophyll} mg/m³
-                </span>
+                <span className="text-xs text-emerald-700 dark:text-emerald-300 font-mono font-extrabold text-right">{tr("{0} mg/m³", selectedCell.chlorophyll)}</span>
               </div>
 
               {/* Sea Surface Temp */}
               <div className="p-3 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/70 flex items-center justify-between">
                 <div className="flex items-center space-x-2 min-w-0">
                   <Thermometer className="w-4 h-4 text-amber-600 flex-shrink-0" />
-                  <span className="text-xs text-amber-900 dark:text-amber-300 font-bold truncate">SST Temperature</span>
+                  <span className="text-xs text-amber-900 dark:text-amber-300 font-bold truncate">{tr("SST Temperature")}</span>
                 </div>
                 <span className="text-xs text-amber-700 dark:text-amber-300 font-mono font-extrabold text-right">
                   {selectedCell.sst}°C
@@ -177,18 +160,16 @@ export const DataFusionInspector: React.FC<DataFusionInspectorProps> = ({
               <div className="p-3 rounded-2xl bg-slate-50 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-700/80 flex items-center justify-between">
                 <div className="flex items-center space-x-2 min-w-0">
                   <Wind className="w-4 h-4 text-sky-600 flex-shrink-0" />
-                  <span className="text-xs text-slate-500 dark:text-slate-400 font-semibold truncate">Wind Vector</span>
+                  <span className="text-xs text-slate-500 dark:text-slate-400 font-semibold truncate">{tr("Wind Vector")}</span>
                 </div>
-                <span className="text-xs text-slate-900 dark:text-white font-mono font-extrabold text-right">
-                  {selectedCell.windSpeed} km/h @ {selectedCell.windDirection}°
-                </span>
+                <span className="text-xs text-slate-900 dark:text-white font-mono font-extrabold text-right">{tr("{0} km/h @ {1}°", selectedCell.windSpeed, selectedCell.windDirection)}</span>
               </div>
 
               {/* Wave Height */}
               <div className="p-3 rounded-2xl bg-slate-50 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-700/80 flex items-center justify-between">
                 <div className="flex items-center space-x-2 min-w-0">
                   <Waves className="w-4 h-4 text-sky-600 flex-shrink-0" />
-                  <span className="text-xs text-slate-500 dark:text-slate-400 font-semibold truncate">Wave Height</span>
+                  <span className="text-xs text-slate-500 dark:text-slate-400 font-semibold truncate">{tr("Wave Height")}</span>
                 </div>
                 <span className="text-xs text-slate-900 dark:text-white font-mono font-extrabold text-right">
                   {selectedCell.waveHeight} m
@@ -199,29 +180,25 @@ export const DataFusionInspector: React.FC<DataFusionInspectorProps> = ({
               <div className="p-3 rounded-2xl bg-slate-50 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-700/80 flex items-center justify-between">
                 <div className="flex items-center space-x-2 min-w-0">
                   <Gauge className="w-4 h-4 text-sky-600 flex-shrink-0" />
-                  <span className="text-xs text-slate-500 dark:text-slate-400 font-semibold truncate">Atm Pressure</span>
+                  <span className="text-xs text-slate-500 dark:text-slate-400 font-semibold truncate">{tr("Atm Pressure")}</span>
                 </div>
-                <span className="text-xs text-slate-900 dark:text-white font-mono font-extrabold text-right">
-                  {selectedCell.pressure} hPa
-                </span>
+                <span className="text-xs text-slate-900 dark:text-white font-mono font-extrabold text-right">{tr("{0} hPa", selectedCell.pressure)}</span>
               </div>
 
               {/* Rainfall */}
               <div className="p-3 rounded-2xl bg-slate-50 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-700/80 flex items-center justify-between">
                 <div className="flex items-center space-x-2 min-w-0">
                   <CloudRain className="w-4 h-4 text-sky-600 flex-shrink-0" />
-                  <span className="text-xs text-slate-500 dark:text-slate-400 font-semibold truncate">Rainfall</span>
+                  <span className="text-xs text-slate-500 dark:text-slate-400 font-semibold truncate">{tr("Rainfall")}</span>
                 </div>
-                <span className="text-xs text-slate-900 dark:text-white font-mono font-extrabold text-right">
-                  {selectedCell.rainfall} mm
-                </span>
+                <span className="text-xs text-slate-900 dark:text-white font-mono font-extrabold text-right">{tr("{0} mm", selectedCell.rainfall)}</span>
               </div>
 
               {/* Ocean Current */}
               <div className="p-3 rounded-2xl bg-slate-50 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-700/80 flex items-center justify-between">
                 <div className="flex items-center space-x-2 min-w-0">
                   <Waves className="w-4 h-4 text-teal-600 flex-shrink-0" />
-                  <span className="text-xs text-slate-500 dark:text-slate-400 font-semibold truncate">Current Drift</span>
+                  <span className="text-xs text-slate-500 dark:text-slate-400 font-semibold truncate">{tr("Current Drift")}</span>
                 </div>
                 <span className="text-xs text-slate-900 dark:text-white font-mono font-extrabold text-right">
                   {selectedCell.currentSpeed} m/s ({selectedCell.currentDirection}°)
@@ -232,10 +209,10 @@ export const DataFusionInspector: React.FC<DataFusionInspectorProps> = ({
               <div className="p-3 rounded-2xl bg-slate-50 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-700/80 flex items-center justify-between">
                 <div className="flex items-center space-x-2 min-w-0">
                   <Waves className="w-4 h-4 text-indigo-600 flex-shrink-0" />
-                  <span className="text-xs text-slate-500 dark:text-slate-400 font-semibold truncate">Tide State</span>
+                  <span className="text-xs text-slate-500 dark:text-slate-400 font-semibold truncate">{tr("Tide State")}</span>
                 </div>
                 <span className="text-xs text-slate-900 dark:text-white font-mono font-extrabold text-right">
-                  {selectedCell.tide} ({selectedCell.tideHeight}m)
+                  {tr("{0} ({1} m)", tr(selectedCell.tide), selectedCell.tideHeight)}
                 </span>
               </div>
 
@@ -243,7 +220,7 @@ export const DataFusionInspector: React.FC<DataFusionInspectorProps> = ({
               <div className="p-3 rounded-2xl bg-slate-50 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-700/80 flex items-center justify-between">
                 <div className="flex items-center space-x-2 min-w-0">
                   <Ship className="w-4 h-4 text-amber-600 flex-shrink-0" />
-                  <span className="text-xs text-slate-500 dark:text-slate-400 font-semibold truncate">Shipping Traffic</span>
+                  <span className="text-xs text-slate-500 dark:text-slate-400 font-semibold truncate">{tr("Shipping Traffic")}</span>
                 </div>
                 <span className="text-xs font-mono font-extrabold text-amber-700 dark:text-amber-400 text-right">
                   {selectedCell.shippingActivity}
@@ -254,10 +231,10 @@ export const DataFusionInspector: React.FC<DataFusionInspectorProps> = ({
               <div className="p-3 rounded-2xl bg-slate-50 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-700/80 flex items-center justify-between">
                 <div className="flex items-center space-x-2 min-w-0">
                   <ShieldAlert className="w-4 h-4 text-red-600 flex-shrink-0" />
-                  <span className="text-xs text-slate-500 dark:text-slate-400 font-semibold truncate">Restricted Zone</span>
+                  <span className="text-xs text-slate-500 dark:text-slate-400 font-semibold truncate">{tr("Restricted Zone")}</span>
                 </div>
                 <span className={`text-xs font-mono font-extrabold text-right ${selectedCell.restrictedZone ? 'text-red-600' : 'text-emerald-600'}`}>
-                  {selectedCell.restrictedZone ? 'RESTRICTED' : 'CLEAR (OPEN)'}
+                  {selectedCell.restrictedZone ? tr("RESTRICTED") : tr("CLEAR (OPEN)")}
                 </span>
               </div>
 
@@ -265,11 +242,9 @@ export const DataFusionInspector: React.FC<DataFusionInspectorProps> = ({
               <div className="p-3 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/70 flex items-center justify-between sm:col-span-2 lg:col-span-1">
                 <div className="flex items-center space-x-2 min-w-0">
                   <Scale className="w-4 h-4 text-emerald-600 flex-shrink-0" />
-                  <span className="text-xs text-emerald-900 dark:text-emerald-300 font-bold truncate">Catch Benchmark</span>
+                  <span className="text-xs text-emerald-900 dark:text-emerald-300 font-bold truncate">{tr("Catch Benchmark")}</span>
                 </div>
-                <span className="text-xs text-emerald-700 dark:text-emerald-300 font-mono font-extrabold text-right">
-                  {selectedCell.historicalCatch} kg/trip
-                </span>
+                <span className="text-xs text-emerald-700 dark:text-emerald-300 font-mono font-extrabold text-right">{tr("{0} kg/trip", selectedCell.historicalCatch)}</span>
               </div>
             </div>
           </div>
@@ -278,16 +253,12 @@ export const DataFusionInspector: React.FC<DataFusionInspectorProps> = ({
           <div className="bg-white dark:bg-slate-800 rounded-3xl border border-slate-200 dark:border-slate-700 p-4 sm:p-5 shadow-sm space-y-2.5">
             <h3 className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white flex items-center space-x-2">
               <Sparkles className="w-4 h-4 text-teal-600" />
-              <span>SIH System Architecture Grounding</span>
+              <span>{tr("SIH System Architecture Grounding")}</span>
             </h3>
 
-            <blockquote className="p-3.5 rounded-2xl bg-teal-50 dark:bg-teal-950/40 border-l-4 border-teal-500 text-xs text-teal-900 dark:text-teal-200 italic leading-relaxed">
-              "This walkthrough shows how satellite, weather, ocean, fisheries and vessel observations could be aligned. The records and pipeline steps are illustrative."
-            </blockquote>
+            <blockquote className="p-3.5 rounded-2xl bg-teal-50 dark:bg-teal-950/40 border-l-4 border-teal-500 text-xs text-teal-900 dark:text-teal-200 italic leading-relaxed">{tr("\"This walkthrough shows how satellite, weather, ocean, fisheries and vessel observations could be aligned. The records and pipeline steps are illustrative.\"")}</blockquote>
 
-            <p className="text-[11px] text-slate-600 dark:text-slate-400 leading-relaxed">
-              Chlorophyll alone cannot identify fish, and weather alone cannot determine safety. Combining all parameters at the same grid cell empowers our AI models to provide safe and productive fishing routes.
-            </p>
+            <p className="text-[11px] text-slate-600 dark:text-slate-400 leading-relaxed">{tr("Chlorophyll alone cannot identify fish, and weather alone cannot determine safety. Combining all parameters at the same grid cell empowers our AI models to provide safe and productive fishing routes.")}</p>
           </div>
         </div>
       )}
@@ -308,7 +279,7 @@ export const DataFusionInspector: React.FC<DataFusionInspectorProps> = ({
                   <h3 className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white truncate">{step.title}</h3>
                 </div>
                 <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 flex-shrink-0">
-                  {step.status}
+                  {tr(step.status)}
                 </span>
               </div>
 
@@ -316,10 +287,10 @@ export const DataFusionInspector: React.FC<DataFusionInspectorProps> = ({
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1 text-[11px]">
                 <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700">
-                  <strong className="text-slate-500">Input:</strong> <span className="text-slate-700 dark:text-slate-300">{step.inputSummary}</span>
+                  <strong className="text-slate-500">{tr("Input:")}</strong> <span className="text-slate-700 dark:text-slate-300">{step.inputSummary}</span>
                 </div>
                 <div className="p-2.5 rounded-xl bg-teal-50 dark:bg-teal-950/40 border border-teal-200 dark:border-teal-800">
-                  <strong className="text-teal-800 dark:text-teal-400">Output:</strong> <span className="text-teal-900 dark:text-teal-200">{step.outputSummary}</span>
+                  <strong className="text-teal-800 dark:text-teal-400">{tr("Output:")}</strong> <span className="text-teal-900 dark:text-teal-200">{step.outputSummary}</span>
                 </div>
               </div>
             </div>
@@ -333,9 +304,9 @@ export const DataFusionInspector: React.FC<DataFusionInspectorProps> = ({
           {rawSources.map((source, idx) => (
             <div key={idx} className="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 p-4 shadow-sm space-y-2.5">
               <div className="flex justify-between items-center">
-                <span className="font-bold text-xs text-sky-700 dark:text-sky-400 uppercase">{source.sourceName}</span>
+                <span className="font-bold text-xs text-sky-700 dark:text-sky-400 uppercase">{tr(source.sourceName)}</span>
                 <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">
-                  {source.qualityFlag}
+                  {tr(source.qualityFlag)}
                 </span>
               </div>
 
@@ -357,12 +328,10 @@ export const DataFusionInspector: React.FC<DataFusionInspectorProps> = ({
         <div className="bg-white dark:bg-slate-800 rounded-3xl border border-slate-200 dark:border-slate-700 p-4 sm:p-5 shadow-sm space-y-3.5">
           <div className="flex justify-between items-center">
             <div>
-              <h3 className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white">Normalized Feature Vector (Cell {featureVector.cellId})</h3>
-              <p className="text-[11px] text-slate-500">Fed directly into Safety & PFZ Decision Models</p>
+              <h3 className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white">{tr("Normalized Feature Vector (Cell {0})", featureVector.cellId)}</h3>
+              <p className="text-[11px] text-slate-500">{tr("Fed directly into Safety & PFZ Decision Models")}</p>
             </div>
-            <span className="text-[10px] font-mono font-extrabold text-teal-800 dark:text-teal-300 bg-teal-50 dark:bg-teal-950 px-2.5 py-1 rounded-full border border-teal-200 dark:border-teal-800">
-              12x1 Vector
-            </span>
+            <span className="text-[10px] font-mono font-extrabold text-teal-800 dark:text-teal-300 bg-teal-50 dark:bg-teal-950 px-2.5 py-1 rounded-full border border-teal-200 dark:border-teal-800">{tr("12x1 Vector")}</span>
           </div>
 
           <div className="space-y-2 pt-1">
@@ -370,8 +339,7 @@ export const DataFusionInspector: React.FC<DataFusionInspectorProps> = ({
               <div key={i} className="space-y-1">
                 <div className="flex justify-between text-[11px]">
                   <span className="text-slate-700 dark:text-slate-300 font-medium truncate max-w-[200px]">{label}</span>
-                  <span className="text-teal-700 dark:text-teal-400 font-mono font-bold text-right">
-                    Raw: {featureVector.vector[i]} | Norm: {featureVector.normalizedVector[i].toFixed(2)}
+                  <span className="text-teal-700 dark:text-teal-400 font-mono font-bold text-right">{tr("Raw:")} {featureVector.vector[i]} {tr("| Norm:")} {featureVector.normalizedVector[i].toFixed(2)}
                   </span>
                 </div>
                 <div className="w-full bg-slate-100 dark:bg-slate-900 h-1.5 rounded-full overflow-hidden border border-slate-200 dark:border-slate-700">

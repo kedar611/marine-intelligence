@@ -1,3 +1,4 @@
+import { useLocale } from '../i18n/LocaleProvider';
 import React, { useState } from 'react';
 import {
   OceanGridCell,
@@ -6,7 +7,7 @@ import {
 } from '../types/marine';
 import { InteractiveOceanMap } from './InteractiveOceanMap';
 import { SafetyModelService } from '../services/aiModelsService';
-import { demoTimestamp } from '../services/localStorage';
+import { demoTimestamp, formatRecordedTime } from '../services/localStorage';
 import {
   ShieldAlert,
   Radio,
@@ -39,6 +40,7 @@ export const AuthorityView: React.FC<AuthorityViewProps> = ({
   isSosActive,
   isInsideDeviceFrame = false,
 }) => {
+  const { tr, locale } = useLocale();
   const [advisoryTitle, setAdvisoryTitle] = useState('');
   const [advisoryMsg, setAdvisoryMsg] = useState('');
   const [advisorySeverity, setAdvisorySeverity] = useState<AuthorityAdvisory['severity']>('WARNING');
@@ -49,7 +51,7 @@ export const AuthorityView: React.FC<AuthorityViewProps> = ({
   const handleSaveAdvisory = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!advisoryTitle.trim() || !advisoryMsg.trim()) {
-      setSaveStatus('Enter an advisory title and message.');
+      setSaveStatus("Enter an advisory title and message.");
       return;
     }
 
@@ -57,8 +59,8 @@ export const AuthorityView: React.FC<AuthorityViewProps> = ({
       id: `ADV-${crypto.randomUUID()}`,
       title: advisoryTitle.trim(),
       severity: advisorySeverity,
-      issuedBy: 'Local demo',
-      targetRegion: targetSector === 'all' ? 'All grids' : `Cell ${targetSector}`,
+      issuedBy: "Local demo",
+      targetRegion: targetSector === 'all' ? "All grids" : "Cell " + targetSector,
       message: advisoryMsg.trim(),
       affectedCells: targetSector === 'all' ? allCells.map((cell) => cell.cellId) : [targetSector],
       timestamp: demoTimestamp(),
@@ -69,12 +71,12 @@ export const AuthorityView: React.FC<AuthorityViewProps> = ({
     const saved = await onAddAdvisory(newAdv);
     setSaving(false);
     if (!saved) {
-      setSaveStatus('Could not save the advisory. Check your connection and authority session.');
+      setSaveStatus("Could not save the advisory. Check your connection and authority session.");
       return;
     }
     setAdvisoryTitle('');
     setAdvisoryMsg('');
-    setSaveStatus('Demo advisory saved in this browser.');
+    setSaveStatus("Demo advisory saved in this browser.");
   };
 
   // Stats
@@ -93,15 +95,9 @@ export const AuthorityView: React.FC<AuthorityViewProps> = ({
             <ShieldAlert className="w-6 h-6" />
           </div>
           <div className="min-w-0">
-            <span className="px-2 py-0.5 rounded text-[10px] font-extrabold bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300 uppercase tracking-wider">
-              Coast Guard & Maritime Command
-            </span>
-            <h1 className="text-lg sm:text-xl font-extrabold text-slate-900 dark:text-white mt-0.5 truncate">
-              Coastal Hazard & Radar Control
-            </h1>
-            <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
-              Sample vessel tracks, hazard zones and demo advisories
-            </p>
+            <span className="px-2 py-0.5 rounded text-[10px] font-extrabold bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300 uppercase tracking-wider">{tr("Coast Guard & Maritime Command")}</span>
+            <h1 className="text-lg sm:text-xl font-extrabold text-slate-900 dark:text-white mt-0.5 truncate">{tr("Coastal Hazard & Radar Control")}</h1>
+            <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">{tr("Sample vessel tracks, hazard zones and demo advisories")}</p>
           </div>
         </div>
 
@@ -109,15 +105,15 @@ export const AuthorityView: React.FC<AuthorityViewProps> = ({
         <div className="flex items-center space-x-2 bg-slate-50 dark:bg-slate-800/80 p-2 rounded-2xl border border-slate-200 dark:border-slate-700 w-full sm:w-auto justify-around">
           <div className="text-center px-2.5 border-r border-slate-200 dark:border-slate-700">
             <div className="text-base font-extrabold text-emerald-600 dark:text-emerald-400">{activeFishingVessels.length}</div>
-            <div className="text-[9px] text-slate-500 font-bold uppercase">Crafts</div>
+            <div className="text-[9px] text-slate-500 font-bold uppercase">{tr("Crafts")}</div>
           </div>
           <div className="text-center px-2.5 border-r border-slate-200 dark:border-slate-700">
             <div className="text-base font-extrabold text-red-600 dark:text-red-400">{unsafeCells.length}</div>
-            <div className="text-[9px] text-slate-500 font-bold uppercase">Hazards</div>
+            <div className="text-[9px] text-slate-500 font-bold uppercase">{tr("Hazards")}</div>
           </div>
           <div className="text-center px-2.5">
             <div className="text-base font-extrabold text-amber-600 dark:text-amber-400">{advisories.length}</div>
-            <div className="text-[9px] text-slate-500 font-bold uppercase">Advisories</div>
+            <div className="text-[9px] text-slate-500 font-bold uppercase">{tr("Advisories")}</div>
           </div>
         </div>
       </div>
@@ -129,9 +125,9 @@ export const AuthorityView: React.FC<AuthorityViewProps> = ({
           <div className="flex justify-between items-center px-1">
             <h2 className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white flex items-center space-x-1.5">
               <Compass className="w-4 h-4 text-amber-600 dark:text-amber-400" />
-              <span>Coastal Risk Heatmap & Vessel Traffic</span>
+              <span>{tr("Coastal Risk Heatmap & Vessel Traffic")}</span>
             </h2>
-            <span className="text-[10px] text-slate-500">Sample AIS tracks</span>
+            <span className="text-[10px] text-slate-500">{tr("Sample AIS tracks")}</span>
           </div>
 
           <InteractiveOceanMap
@@ -149,7 +145,7 @@ export const AuthorityView: React.FC<AuthorityViewProps> = ({
           <div className="bg-white dark:bg-slate-800 rounded-3xl border border-slate-200 dark:border-slate-700 p-4 shadow-sm space-y-2.5">
             <h3 className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white flex items-center space-x-1.5">
               <Eye className="w-4 h-4 text-sky-600 dark:text-sky-400" />
-              <span>Sector Risk Assessment Matrix</span>
+              <span>{tr("Sector Risk Assessment Matrix")}</span>
             </h3>
 
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
@@ -165,7 +161,7 @@ export const AuthorityView: React.FC<AuthorityViewProps> = ({
                     }`}
                   >
                     <div className="flex justify-between items-center">
-                      <span className="font-extrabold text-xs text-slate-900 dark:text-white">Cell {c.cellId}</span>
+                      <span className="font-extrabold text-xs text-slate-900 dark:text-white">{tr("Cell {0}", c.cellId)}</span>
                       <span
                         className={`w-2 h-2 rounded-full ${
                           status === 'UNSAFE'
@@ -176,9 +172,7 @@ export const AuthorityView: React.FC<AuthorityViewProps> = ({
                         }`}
                       />
                     </div>
-                    <div className="text-[10px] text-slate-500 mt-0.5 truncate">
-                      {status} · {c.waveHeight} m · {c.windSpeed} km/h
-                    </div>
+                    <div className="text-[10px] text-slate-500 mt-0.5 truncate">{tr("{0} · {1} m · {2} km/h", tr(status), c.waveHeight, c.windSpeed)}</div>
                   </button>
                 );
               })}
@@ -194,28 +188,22 @@ export const AuthorityView: React.FC<AuthorityViewProps> = ({
                 <Radio className="w-4 h-4 animate-pulse" />
               </div>
               <div>
-                <h3 className="text-xs sm:text-sm font-extrabold text-slate-900 dark:text-white">
-                  Create demo advisory
-                </h3>
-                <p className="text-[10px] text-slate-500 dark:text-slate-400">
-                  Saved as an exercise note for the selected cells on this browser.
-                </p>
+                <h3 className="text-xs sm:text-sm font-extrabold text-slate-900 dark:text-white">{tr("Create demo advisory")}</h3>
+                <p className="text-[10px] text-slate-500 dark:text-slate-400">{tr("Saved as an exercise note for the selected cells on this browser.")}</p>
               </div>
             </div>
 
-            {saveStatus && <p role="status" className="text-xs font-semibold">{saveStatus}</p>}
+            {saveStatus && <p role="status" className="text-xs font-semibold">{tr(saveStatus)}</p>}
 
             <form onSubmit={handleSaveAdvisory} className="space-y-2.5 text-xs">
               <div>
-                <label htmlFor="advisory-title" className="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1">
-                  Advisory Title
-                </label>
+                <label htmlFor="advisory-title" className="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1">{tr("Advisory Title")}</label>
                 <input
                   id="advisory-title"
                   type="text"
                   value={advisoryTitle}
                   onChange={(e) => setAdvisoryTitle(e.target.value)}
-                  placeholder="e.g. Squall Warning near Sector B2"
+                  placeholder={tr("e.g. Squall Warning near Sector B2")}
                   className="w-full bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2 text-xs text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:border-amber-500"
                   required
                 />
@@ -223,46 +211,40 @@ export const AuthorityView: React.FC<AuthorityViewProps> = ({
 
               <div className="grid grid-cols-2 gap-2">
                 <div>
-                  <label htmlFor="advisory-severity" className="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1">
-                    Severity Level
-                  </label>
+                  <label htmlFor="advisory-severity" className="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1">{tr("Severity Level")}</label>
                   <select
                     id="advisory-severity"
                     value={advisorySeverity}
                     onChange={(e) => setAdvisorySeverity(e.target.value as AuthorityAdvisory['severity'])}
                     className="w-full bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl px-2.5 py-2 text-xs font-bold text-slate-900 dark:text-white focus:outline-none focus:border-amber-500 cursor-pointer"
                   >
-                    <option value="ADVISORY">ℹ️ Advisory</option>
-                    <option value="WARNING">⚠️ Warning</option>
-                    <option value="EMERGENCY">🚨 Emergency</option>
+                    <option value="ADVISORY">{tr("ℹ️ Advisory")}</option>
+                    <option value="WARNING">{tr("⚠️ Warning")}</option>
+                    <option value="EMERGENCY">{tr("🚨 Emergency")}</option>
                   </select>
                 </div>
 
                 <div>
-                  <label htmlFor="advisory-target" className="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1">
-                    Target Sector
-                  </label>
+                  <label htmlFor="advisory-target" className="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1">{tr("Target Sector")}</label>
                   <select
                     id="advisory-target"
                     value={targetSector}
                     onChange={(e) => setTargetSector(e.target.value)}
                     className="w-full bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl px-2.5 py-2 text-xs font-bold text-slate-900 dark:text-white focus:outline-none focus:border-amber-500 cursor-pointer"
                   >
-                    <option value="all">All grids</option>
-                    {allCells.map(({ cellId }) => <option key={cellId} value={cellId}>Cell {cellId}</option>)}
+                    <option value="all">{tr("All grids")}</option>
+                    {allCells.map(({ cellId }) => <option key={cellId} value={cellId}>{tr("Cell {0}", cellId)}</option>)}
                   </select>
                 </div>
               </div>
 
               <div>
-                <label htmlFor="advisory-message" className="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1">
-                  Message
-                </label>
+                <label htmlFor="advisory-message" className="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1">{tr("Message")}</label>
                 <textarea
                   id="advisory-message"
                   value={advisoryMsg}
                   onChange={(e) => setAdvisoryMsg(e.target.value)}
-                  placeholder="e.g. Wave height expected to exceed 2.5m after 12:00. Return to port."
+                  placeholder={tr("e.g. Wave height expected to exceed 2.5m after 12:00. Return to port.")}
                   rows={3}
                   className="w-full bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2 text-xs text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:border-amber-500"
                   required
@@ -275,7 +257,7 @@ export const AuthorityView: React.FC<AuthorityViewProps> = ({
                 className="w-full py-2.5 bg-amber-600 hover:bg-amber-500 text-white font-extrabold text-xs rounded-xl shadow-sm flex items-center justify-center space-x-1.5 transition-all"
               >
                 <Send className="w-3.5 h-3.5" />
-                <span>{saving ? 'Saving…' : 'Save demo advisory'}</span>
+                <span>{saving ? tr("Saving…") : tr("Save demo advisory")}</span>
               </button>
             </form>
           </div>
@@ -284,7 +266,7 @@ export const AuthorityView: React.FC<AuthorityViewProps> = ({
           <div className="bg-white dark:bg-slate-800 rounded-3xl border border-slate-200 dark:border-slate-700 p-4 shadow-sm space-y-2">
             <h4 className="text-xs font-bold text-slate-900 dark:text-white flex items-center space-x-1.5">
               <Bell className="w-3.5 h-3.5 text-amber-600" />
-              <span>Active Advisories ({advisories.length})</span>
+              <span>{tr("Active Advisories ({0})", advisories.length)}</span>
             </h4>
 
             <div className="space-y-1.5 max-h-[220px] overflow-y-auto pr-1">
@@ -294,7 +276,7 @@ export const AuthorityView: React.FC<AuthorityViewProps> = ({
                   className="p-2.5 rounded-2xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-700 space-y-1 text-xs"
                 >
                   <div className="flex items-center justify-between">
-                    <span className="font-extrabold text-slate-900 dark:text-white truncate">{adv.title}</span>
+                    <span className="font-extrabold text-slate-900 dark:text-white truncate">{tr(adv.title)}</span>
                     <span
                       className={`px-1.5 py-0.5 rounded text-[9px] font-extrabold ${
                         adv.severity === 'EMERGENCY'
@@ -302,11 +284,11 @@ export const AuthorityView: React.FC<AuthorityViewProps> = ({
                           : 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300'
                       }`}
                     >
-                      {adv.severity}
+                      {tr(adv.severity)}
                     </span>
                   </div>
-                  <p className="text-[11px] text-slate-600 dark:text-slate-400 leading-snug">{adv.message}</p>
-                  <div className="text-[9px] text-slate-500">{adv.targetRegion} · {adv.timestamp}</div>
+                  <p className="text-[11px] text-slate-600 dark:text-slate-400 leading-snug">{tr(adv.message)}</p>
+                  <div className="text-[9px] text-slate-500">{adv.targetRegion.startsWith("Cell ") ? tr("Cell {0}", adv.targetRegion.substring(5)) : tr(adv.targetRegion)} · {formatRecordedTime(adv.timestamp, locale)}</div>
                 </div>
               ))}
             </div>

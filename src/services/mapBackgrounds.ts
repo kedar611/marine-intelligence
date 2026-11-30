@@ -1,4 +1,5 @@
 import L from 'leaflet';
+import { english, type Translate } from '../i18n/messages';
 import landUrl from '../assets/offline-land.geojson?url';
 
 export const STREET_MAP = {
@@ -7,10 +8,10 @@ export const STREET_MAP = {
   maxZoom: 19,
 };
 
-export function addOfflineCoastline(map: L.Map, onError?: () => void, pane?: string) {
+export function addOfflineCoastline(map: L.Map, onError?: () => void, pane?: string, tr: Translate = english) {
   const controller = new AbortController();
   const layer = L.geoJSON(undefined, {
-    attribution: '<a href="https://www.naturalearthdata.com/">Natural Earth</a> · Approximate coastline',
+    attribution: `<a href="https://www.naturalearthdata.com/">Natural Earth</a> · ${tr("Approximate coastline")}`,
     pane,
     style: {
       className: 'offline-land',

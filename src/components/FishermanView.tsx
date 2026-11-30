@@ -1,3 +1,4 @@
+import { useLocale } from '../i18n/LocaleProvider';
 import React, { useState } from 'react';
 import {
   OceanGridCell,
@@ -7,6 +8,7 @@ import {
   VesselTrack
 } from '../types/marine';
 import { TRANSLATIONS, SUPPORTED_LANGUAGES } from '../services/languageService';
+import { formatRecordedTime } from '../services/localStorage';
 import { InteractiveOceanMap } from './InteractiveOceanMap';
 import {
   Volume2,
@@ -65,6 +67,7 @@ export const FishermanView: React.FC<FishermanViewProps> = ({
   isInsideDeviceFrame = false,
   isSosActive = false,
 }) => {
+  const { tr, locale } = useLocale();
   const t = TRANSLATIONS[currentLang] || TRANSLATIONS.en;
   const [voiceQueryInput, setVoiceQueryInput] = useState('');
   const [askedQuery, setAskedQuery] = useState('');
@@ -88,7 +91,7 @@ export const FishermanView: React.FC<FishermanViewProps> = ({
       bg: 'bg-red-700 text-white',
       badge: 'bg-red-800 text-red-100 border border-red-600',
       title: t.status_unsafe,
-      sub: decision.decisionRationale || 'Hazardous sea state or active restricted zone. Stay in harbor.',
+      sub: decision.decisionRationale || tr("Hazardous sea state or active restricted zone. Stay in harbor."),
       icon: <ShieldAlert className="w-7 h-7 text-white" />,
     },
   }[decision.verdictBadge];
@@ -101,9 +104,9 @@ export const FishermanView: React.FC<FishermanViewProps> = ({
       {/* Telemetry & Language Selector Strip */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 px-1">
         <div className="flex items-center space-x-2 text-[11px] text-slate-500 dark:text-slate-400">
-          <span className="font-bold text-sky-700 dark:text-sky-400">Sample marine grid</span>
+          <span className="font-bold text-sky-700 dark:text-sky-400">{tr("Sample marine grid")}</span>
           <span>•</span>
-          <span className="font-mono text-[10px]">Scenario snapshot: {selectedCell.lastUpdated}</span>
+          <span className="font-mono text-[10px]">{tr("Scenario snapshot: {0}", formatRecordedTime(selectedCell.lastUpdated, locale))}</span>
         </div>
 
         {/* Mobile & Desktop Language Selector */}
@@ -111,7 +114,7 @@ export const FishermanView: React.FC<FishermanViewProps> = ({
           <div className="flex items-center space-x-1.5 overflow-x-auto py-1 no-scrollbar text-xs">
             <div className="flex items-center space-x-1 text-slate-500 dark:text-slate-400 text-[11px] font-bold flex-shrink-0 pr-1">
               <Globe className="w-3.5 h-3.5 text-sky-600 dark:text-sky-400" />
-              <span className="hidden sm:inline">Language:</span>
+              <span className="hidden sm:inline">{tr("Language:")}</span>
             </div>
             {SUPPORTED_LANGUAGES.map((lang) => {
               const isActive = currentLang === lang.code;
@@ -134,9 +137,7 @@ export const FishermanView: React.FC<FishermanViewProps> = ({
               <button
                 onClick={onOpenLanguageModal}
                 className="px-2 py-1 rounded-lg text-[11px] font-bold text-sky-700 dark:text-sky-300 bg-sky-50 dark:bg-sky-950/60 border border-sky-300 dark:border-sky-800 hover:bg-sky-100 flex-shrink-0"
-              >
-                + More
-              </button>
+              >{tr("+ More")}</button>
             )}
           </div>
         )}
@@ -151,7 +152,7 @@ export const FishermanView: React.FC<FishermanViewProps> = ({
             </div>
             <div className="flex-1 min-w-0">
               <div className={`inline-block px-2 py-0.5 rounded text-[10px] font-extrabold uppercase tracking-wider mb-1 ${statusTheme.badge}`}>
-                {decision.verdictBadge === 'SAFE_TO_GO' ? 'DISPATCH APPROVED' : decision.verdictBadge === 'MODERATE_CAUTION' ? 'CAUTION' : 'NO-GO ADVISORY'}
+                {decision.verdictBadge === 'SAFE_TO_GO' ? tr("DISPATCH APPROVED") : decision.verdictBadge === 'MODERATE_CAUTION' ? tr("CAUTION") : tr("NO-GO ADVISORY")}
               </div>
               <h1 className="text-lg sm:text-xl font-extrabold tracking-tight leading-snug">
                 {statusTheme.title}
@@ -175,7 +176,7 @@ export const FishermanView: React.FC<FishermanViewProps> = ({
               {isPlayingAudio ? (
                 <>
                   <VolumeX className="w-4 h-4 text-red-600" />
-                  <span>Stop Speaking</span>
+                  <span>{tr("Stop Speaking")}</span>
                 </>
               ) : (
                 <>
@@ -222,27 +223,22 @@ export const FishermanView: React.FC<FishermanViewProps> = ({
               style={{ width: `${decision.safetyScore}%` }}
             />
           </div>
-          <div className="text-[10px] text-slate-500 dark:text-slate-400 mt-1.5 truncate">
-            Wave: <strong className="text-slate-700 dark:text-slate-200">{selectedCell.waveHeight}m</strong> • Wind: <strong className="text-slate-700 dark:text-slate-200">{selectedCell.windSpeed}kph</strong>
+          <div className="text-[10px] text-slate-500 dark:text-slate-400 mt-1.5 truncate">{tr("Wave:")} <strong className="text-slate-700 dark:text-slate-200">{selectedCell.waveHeight}m</strong> {tr("• Wind:")} <strong className="text-slate-700 dark:text-slate-200">{tr("{0}kph", selectedCell.windSpeed)}</strong>
           </div>
         </div>
 
         {/* Best PFZ */}
         <div className="bg-white dark:bg-slate-800 p-3.5 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm">
           <div className="flex justify-between items-start">
-            <span className="text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">PFZ suitability</span>
+            <span className="text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">{tr("PFZ suitability")}</span>
             <Fish className="w-4 h-4 text-sky-600 dark:text-sky-400 flex-shrink-0" />
           </div>
           <div className="mt-1">
-            <span className="text-xl font-extrabold text-sky-700 dark:text-sky-300">
-              {decision.bestCell.distanceFromCoastKm} km offshore
-            </span>
-            <div className="text-[10px] font-bold text-slate-600 dark:text-slate-300 mt-0.5 truncate">
-              Cell {decision.bestCell.cellId} · Score: <span className="text-emerald-600 dark:text-emerald-400">{decision.pfzSuitabilityScore}%</span>
+            <span className="text-xl font-extrabold text-sky-700 dark:text-sky-300">{tr("{0} km offshore", decision.bestCell.distanceFromCoastKm)}</span>
+            <div className="text-[10px] font-bold text-slate-600 dark:text-slate-300 mt-0.5 truncate">{tr("Cell")} {decision.bestCell.cellId} {tr("· Score:")} <span className="text-emerald-600 dark:text-emerald-400">{decision.pfzSuitabilityScore}%</span>
             </div>
           </div>
-          <div className="text-[10px] text-slate-500 dark:text-slate-400 mt-1.5 truncate">
-            Chl: <strong className="text-slate-700 dark:text-slate-200">{selectedCell.chlorophyll}</strong> • SST: <strong className="text-slate-700 dark:text-slate-200">{selectedCell.sst}°C</strong>
+          <div className="text-[10px] text-slate-500 dark:text-slate-400 mt-1.5 truncate">{tr("Chl:")} <strong className="text-slate-700 dark:text-slate-200">{selectedCell.chlorophyll}</strong> {tr("• SST:")} <strong className="text-slate-700 dark:text-slate-200">{selectedCell.sst}°C</strong>
           </div>
         </div>
 
@@ -256,9 +252,7 @@ export const FishermanView: React.FC<FishermanViewProps> = ({
             <span className="text-xl font-extrabold text-amber-700 dark:text-amber-400">
               {decision.bestFishingWindow}
             </span>
-            <div className="text-[10px] font-medium text-slate-600 dark:text-slate-300 mt-0.5 truncate">
-              Departure in this scenario
-            </div>
+            <div className="text-[10px] font-medium text-slate-600 dark:text-slate-300 mt-0.5 truncate">{tr("Departure in this scenario")}</div>
           </div>
           <div className="text-[10px] text-amber-700 dark:text-amber-400 font-semibold mt-1.5 truncate">
             ⏱️ {t.return_before}: <strong className="text-slate-900 dark:text-white">{decision.returnBefore}</strong>
@@ -268,15 +262,15 @@ export const FishermanView: React.FC<FishermanViewProps> = ({
         {/* Illustrative route distance */}
         <div className="bg-white dark:bg-slate-800 p-3.5 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm">
           <div className="flex justify-between items-start">
-            <span className="text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Sample route</span>
+            <span className="text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">{tr("Sample route")}</span>
             <Fuel className="w-4 h-4 text-emerald-600 dark:text-emerald-400 flex-shrink-0" />
           </div>
           <div className="mt-1">
             <span className="text-lg font-extrabold text-emerald-700 dark:text-emerald-400">
-              {decision.recommendedRoute ? decision.recommendedRoute.distanceKm + " km" : "Unavailable"}
+              {decision.recommendedRoute ? decision.recommendedRoute.distanceKm + " km" : tr("Unavailable")}
             </span>
             <div className="text-[10px] font-semibold text-slate-600 dark:text-slate-300 mt-0.5 truncate">
-              {decision.recommendedRoute ? "~" + decision.recommendedRoute.estimatedTimeMinutes + " min outbound at 8.5 kn" : "Departure blocked in this scenario"}
+              {decision.recommendedRoute ? "~" + decision.recommendedRoute.estimatedTimeMinutes + " min outbound at 8.5 kn" : tr("Departure blocked in this scenario")}
             </div>
           </div>
 
@@ -284,11 +278,11 @@ export const FishermanView: React.FC<FishermanViewProps> = ({
       </div>
 
       {advisories.length > 0 && (
-        <section aria-label="Demo advisories" className="rounded-2xl border border-amber-300 bg-amber-50 p-4 text-amber-950 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-100">
-          <h2 className="text-sm font-bold mb-2">Demo advisories for Cell {selectedCell.cellId}</h2>
+        <section aria-label={tr("Demo advisories")} className="rounded-2xl border border-amber-300 bg-amber-50 p-4 text-amber-950 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-100">
+          <h2 className="text-sm font-bold mb-2">{tr("Demo advisories for Cell {0}", selectedCell.cellId)}</h2>
           <ul className="space-y-2 text-xs">
             {advisories.map((advisory) => (
-              <li key={advisory.id}><strong>{advisory.severity} · {advisory.title}</strong><p>{advisory.message}</p></li>
+              <li key={advisory.id}><strong>{tr(advisory.severity)} · {tr(advisory.title)}</strong><p>{tr(advisory.message)}</p></li>
             ))}
           </ul>
         </section>
@@ -301,9 +295,9 @@ export const FishermanView: React.FC<FishermanViewProps> = ({
           <div className="flex justify-between items-center px-1">
             <h2 className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white flex items-center space-x-1.5">
               <Compass className="w-4 h-4 text-sky-700 dark:text-sky-400" />
-              <span>Marine map and sample route</span>
+              <span>{tr("Marine map and sample route")}</span>
             </h2>
-            <span className="text-[10px] text-slate-500">Tap cell to inspect</span>
+            <span className="text-[10px] text-slate-500">{tr("Tap cell to inspect")}</span>
           </div>
 
           <InteractiveOceanMap
@@ -333,7 +327,7 @@ export const FishermanView: React.FC<FishermanViewProps> = ({
           <div className="bg-white dark:bg-slate-800 p-4 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm">
             <h3 className="text-xs font-bold text-slate-900 dark:text-white flex items-center space-x-1.5 mb-2.5">
               <Clock className="w-3.5 h-3.5 text-sky-700 dark:text-sky-400" />
-              <span>Simulated safety timeline</span>
+              <span>{tr("Simulated safety timeline")}</span>
             </h3>
 
             <div className="space-y-1.5">
@@ -362,9 +356,9 @@ export const FishermanView: React.FC<FishermanViewProps> = ({
                           : 'bg-red-200 dark:bg-red-900 text-red-900 dark:text-red-200'
                       }`}
                     >
-                      {item.status}
+                      {tr(item.status)}
                     </span>
-                    <div className="text-[9.5px] text-slate-500 dark:text-slate-400 mt-0.5">{item.waveHeight.toFixed(1)} m · {item.windSpeed} km/h</div>
+                    <div className="text-[9.5px] text-slate-500 dark:text-slate-400 mt-0.5">{tr("{0} m · {1} km/h", item.waveHeight.toFixed(1), item.windSpeed)}</div>
                   </div>
                 </div>
               ))}
@@ -375,7 +369,7 @@ export const FishermanView: React.FC<FishermanViewProps> = ({
           <div className="bg-white dark:bg-slate-800 p-4 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm">
             <h3 className="text-xs font-bold text-slate-900 dark:text-white flex items-center space-x-1.5 mb-2">
               <Fish className="w-3.5 h-3.5 text-sky-700 dark:text-sky-400" />
-              <span>{t.species_likely} (Sector {selectedCell.cellId})</span>
+              <span>{tr("{0} (Sector {1})", t.species_likely, selectedCell.cellId)}</span>
             </h3>
 
             <div className="space-y-1.5">
@@ -383,7 +377,7 @@ export const FishermanView: React.FC<FishermanViewProps> = ({
                 <div key={species} className="bg-slate-50 dark:bg-slate-900/60 p-2 rounded-xl border border-slate-200 dark:border-slate-700 flex items-center justify-between text-[11px]">
                   <div className="flex items-center space-x-1.5 truncate pr-2">
                     <span className="w-1.5 h-1.5 rounded-full bg-sky-600 flex-shrink-0"></span>
-                    <span className="font-semibold text-slate-800 dark:text-slate-200 truncate">{species}</span>
+                    <span className="font-semibold text-slate-800 dark:text-slate-200 truncate">{tr(species)}</span>
                   </div>
                 </div>
               ))}
@@ -405,7 +399,7 @@ export const FishermanView: React.FC<FishermanViewProps> = ({
               className="py-2.5 px-3 rounded-xl bg-red-700 hover:bg-red-600 text-white text-xs font-bold shadow-sm flex items-center justify-center space-x-1.5 transition-all truncate"
             >
               <PhoneCall className="w-3.5 h-3.5 flex-shrink-0" />
-              <span className="truncate">SOS drill</span>
+              <span className="truncate">{tr("SOS drill")}</span>
             </button>
           </div>
         </div>
@@ -417,9 +411,7 @@ export const FishermanView: React.FC<FishermanViewProps> = ({
           <div className="p-1 rounded-lg bg-sky-100 dark:bg-sky-950 text-sky-700 dark:text-sky-300">
             <Mic className="w-3.5 h-3.5" />
           </div>
-          <h3 className="text-xs font-bold text-slate-900 dark:text-white">
-            Sample data assistant
-          </h3>
+          <h3 className="text-xs font-bold text-slate-900 dark:text-white">{tr("Sample data assistant")}</h3>
         </div>
 
         <div className="flex items-center space-x-1.5">
@@ -428,17 +420,15 @@ export const FishermanView: React.FC<FishermanViewProps> = ({
             value={voiceQueryInput}
             onChange={(e) => setVoiceQueryInput(e.target.value)}
             onKeyDown={(e) => e.key === 'Enter' && setAskedQuery(voiceQueryInput.trim())}
-            aria-label="Ask about the selected cell"
-            placeholder="Ask about safety, waves or fishing conditions"
+            aria-label={tr("Ask about the selected cell")}
+            placeholder={tr("Ask about safety, waves or fishing conditions")}
             className="flex-1 bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2 text-xs text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:border-sky-600 min-w-0"
           />
           <button
             onClick={() => setAskedQuery(voiceQueryInput.trim())}
             disabled={!voiceQueryInput.trim()}
             className="px-3.5 py-2 bg-sky-700 hover:bg-sky-600 text-white text-xs font-bold rounded-xl shadow-sm flex-shrink-0"
-          >
-            Ask
-          </button>
+          >{tr("Ask")}</button>
         </div>
 
         {askedQuery && (
@@ -446,12 +436,12 @@ export const FishermanView: React.FC<FishermanViewProps> = ({
             <CheckCircle2 className="w-3.5 h-3.5 text-sky-600 dark:text-sky-400 flex-shrink-0 mt-0.5" />
             <div role="status" className="leading-snug">
               {/tomorrow|forecast|today|live/i.test(askedQuery)
-                ? 'This demo uses sample observations. Check an official marine forecast for current or future conditions.'
+                ? tr("This demo uses sample observations. Check an official marine forecast for current or future conditions.")
                 : /saf(e|ety)|fish|go|मासेमारी|मछली/i.test(askedQuery)
-                  ? "Cell " + selectedCell.cellId + ": " + statusTheme.title + ". " + decision.decisionRationale
+                  ? tr("Cell ") + selectedCell.cellId + ": " + statusTheme.title + ". " + decision.decisionRationale
                   : /wave|wind|tide|temp|sst|chlorophyll|sea|condition/i.test(askedQuery)
-                    ? "Sample data for " + selectedCell.cellId + ": waves " + selectedCell.waveHeight + " m, wind " + selectedCell.windSpeed + " km/h, SST " + selectedCell.sst + "°C, tide " + selectedCell.tide + "."
-                    : 'Try asking about safety, fishing, waves, wind or tide for the selected cell.'}
+                    ? tr("Sample data for ") + selectedCell.cellId + tr(": waves ") + selectedCell.waveHeight + " m, wind " + selectedCell.windSpeed + " km/h, SST " + selectedCell.sst + tr("°C, tide ") + selectedCell.tide + "."
+                    : tr("Try asking about safety, fishing, waves, wind or tide for the selected cell.")}
             </div>
           </div>
         )}

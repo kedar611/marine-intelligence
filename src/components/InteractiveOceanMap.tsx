@@ -1,3 +1,4 @@
+import { useLocale } from '../i18n/LocaleProvider';
 import React, { useEffect, useRef, useState } from 'react';
 import L from 'leaflet';
 import {
@@ -67,6 +68,7 @@ export const InteractiveOceanMap: React.FC<OceanMapProps> = ({
   isSosActive = false,
   isInsideDeviceFrame = false,
 }) => {
+  const { tr } = useLocale();
   const mapContainerRef = useRef<HTMLDivElement>(null);
   const mapInstanceRef = useRef<L.Map | null>(null);
   const markersLayerRef = useRef<L.LayerGroup | null>(null);
@@ -107,7 +109,7 @@ export const InteractiveOceanMap: React.FC<OceanMapProps> = ({
     const map = mapInstanceRef.current;
     if (!map) return;
     setTileError(false);
-    if (isOffline) return addOfflineCoastline(map, () => setTileError(true));
+    if (isOffline) return addOfflineCoastline(map, () => setTileError(true), undefined, tr);
     const tileCfg = BASEMAP_TILES[basemap];
     const tiles = L.tileLayer(tileCfg.url, {
       maxNativeZoom: tileCfg.maxZoom,
@@ -118,7 +120,7 @@ export const InteractiveOceanMap: React.FC<OceanMapProps> = ({
     tiles.on('tileerror', () => setTileError(true));
     tiles.addTo(map);
     return () => { tiles.remove(); };
-  }, [basemap, isOffline]);
+  }, [basemap, isOffline, tr]);
 
   useEffect(() => {
     gridCellsRef.current = gridCells;
@@ -141,7 +143,7 @@ export const InteractiveOceanMap: React.FC<OceanMapProps> = ({
         fillColor: '#f59e0b',
         fillOpacity: 0.18,
       });
-      shippingPoly.bindTooltip('Demo shipping corridor', {
+      shippingPoly.bindTooltip(tr("Demo shipping corridor"), {
         direction: 'center',
         className: 'bg-amber-950 text-amber-200 text-xs px-2 py-1 rounded-lg border border-amber-500 font-bold',
         permanent: false,
@@ -158,7 +160,7 @@ export const InteractiveOceanMap: React.FC<OceanMapProps> = ({
         fillColor: '#ef4444',
         fillOpacity: 0.25,
       });
-      restrictedPoly.bindTooltip('Demo restricted zone', {
+      restrictedPoly.bindTooltip(tr("Demo restricted zone"), {
         direction: 'center',
         className: 'bg-red-950 text-red-200 text-xs px-2 py-1 rounded-lg border border-red-500 font-bold',
         permanent: false,
@@ -184,7 +186,7 @@ export const InteractiveOceanMap: React.FC<OceanMapProps> = ({
         const isEnd = idx === routeCoords.length - 1;
         const dotColor = isStart ? '#0284c7' : isEnd ? '#10b981' : '#f59e0b';
         const dotIcon = L.divIcon({
-          className: 'custom-waypoint',
+          className: "custom-waypoint",
           html: `<div style="background:${dotColor}; width:12px; height:12px; border-radius:50%; border:2px solid #ffffff; box-shadow:0 0 6px rgba(0,0,0,0.4);"></div>`,
           iconSize: [12, 12],
           iconAnchor: [6, 6],
@@ -196,11 +198,11 @@ export const InteractiveOceanMap: React.FC<OceanMapProps> = ({
 
     // 4. Harbor Starting Location
     const harborIcon = L.divIcon({
-      className: 'harbor-marker',
+      className: "harbor-marker",
       html: `
         <div class="flex items-center space-x-1 px-2 py-1 bg-sky-700 text-white rounded-xl shadow-lg border border-sky-400 text-[11px] font-extrabold whitespace-nowrap">
           <span>⚓</span>
-          <span>Sassoon Docks</span>
+          <span>${tr("Sassoon Docks")}</span>
         </div>
       `,
       iconSize: [110, 26],
@@ -214,29 +216,29 @@ export const InteractiveOceanMap: React.FC<OceanMapProps> = ({
       const isSelected = selectedCell.cellId === cell.cellId;
 
       let badgeColor = '#10b981';
-      let labelText = `${cell.chlorophyll} mg/m³`;
+      let labelText = tr("{0} mg/m³", cell.chlorophyll);
 
       if (mapLayer === 'pfz') {
         const pfz = PFZModelService.evaluatePFZ(cell);
         badgeColor = cell.restrictedZone ? '#ef4444' : pfz.category === 'HIGH' ? '#10b981' : pfz.category === 'MODERATE' ? '#f59e0b' : '#64748b';
-        labelText = cell.restrictedZone ? 'Restricted' : `PFZ: ${pfz.suitabilityScore}%`;
+        labelText = cell.restrictedZone ? tr("Restricted") : tr("PFZ: {0}%", pfz.suitabilityScore);
       } else if (mapLayer === 'safety') {
         const { status } = SafetyModelService.evaluateSafety(cell);
         badgeColor = status === 'UNSAFE' ? '#ef4444' : status === 'MODERATE' ? '#f59e0b' : '#10b981';
-        labelText = status;
+        labelText = tr(status);
       } else if (mapLayer === 'sst') {
         badgeColor = cell.sst <= 29.0 ? '#10b981' : '#f97316';
-        labelText = `SST: ${cell.sst}°C`;
+        labelText = tr("SST: {0}°C", cell.sst);
       } else if (mapLayer === 'waves') {
         badgeColor = cell.waveHeight > 2.0 ? '#ef4444' : cell.waveHeight > 1.2 ? '#f59e0b' : '#0284c7';
         labelText = `${cell.waveHeight}m`;
       }
 
       const cellIcon = L.divIcon({
-        className: 'custom-cell-marker',
+        className: "custom-cell-marker",
         html: `
           <div class="relative cursor-pointer transition-transform hover:scale-110 flex flex-col items-center">
-            ${isSelected ? `<div class="absolute -top-6 px-2 py-0.5 rounded-full bg-sky-600 text-white text-[10px] font-extrabold shadow-md border border-white whitespace-nowrap animate-bounce">Selected</div>` : ''}
+            ${isSelected ? `<div class="absolute -top-6 px-2 py-0.5 rounded-full bg-sky-600 text-white text-[10px] font-extrabold shadow-md border border-white whitespace-nowrap animate-bounce">${tr("Selected")}</div>` : ''}
             <div style="background:${badgeColor}; width:${isSelected ? '36px' : '30px'}; height:${isSelected ? '36px' : '30px'}; border-radius:50%; border:2.5px solid #ffffff; box-shadow:0 0 12px ${badgeColor}; display:flex; align-items:center; justify-content:center; color:#ffffff; font-size:11px; font-weight:800;">
               <span data-cell-id></span>
             </div>
@@ -249,15 +251,15 @@ export const InteractiveOceanMap: React.FC<OceanMapProps> = ({
         iconAnchor: [30, 27],
       });
 
-      const cellMarker = L.marker([cell.lat, cell.lon], { icon: cellIcon, title: `Cell ${cell.cellId}: ${labelText}` });
+      const cellMarker = L.marker([cell.lat, cell.lon], { icon: cellIcon, title: tr("Cell {0}: {1}", cell.cellId, labelText) });
       cellMarker.on('add', () => {
         const element = cellMarker.getElement();
         if (!element) return;
         element.dataset.oceanCell = cell.cellId;
-        element.setAttribute('aria-label', `Cell ${cell.cellId}: ${labelText}`);
-        element.setAttribute('aria-pressed', String(isSelected));
-        element.querySelector('[data-cell-id]')!.textContent = cell.cellId;
-        element.querySelector('[data-cell-value]')!.textContent = labelText;
+        element.setAttribute("aria-label", tr("Cell {0}: {1}", cell.cellId, labelText));
+        element.setAttribute("aria-pressed", String(isSelected));
+        element.querySelector("[data-cell-id]")!.textContent = cell.cellId;
+        element.querySelector("[data-cell-value]")!.textContent = labelText;
         element.addEventListener('keydown', (event) => {
           if (event.key !== 'Enter' && event.key !== ' ') return;
           event.preventDefault();
@@ -289,7 +291,7 @@ export const InteractiveOceanMap: React.FC<OceanMapProps> = ({
         const isCoastGuard = vessel.type === 'COAST_GUARD';
         const boatColor = isUserBoat ? '#10b981' : isCoastGuard ? '#f59e0b' : '#0284c7';
         const boatIcon = L.divIcon({
-          className: 'custom-boat-marker',
+          className: "custom-boat-marker",
           html: `
             <div class="flex flex-col items-center cursor-pointer">
             <div style="transform:rotate(${Number(vessel.heading)}deg); color:${boatColor}; filter:drop-shadow(0 2px 4px rgba(0,0,0,0.5)); font-size:16px;">
@@ -305,7 +307,7 @@ export const InteractiveOceanMap: React.FC<OceanMapProps> = ({
         });
         const vesselMarker = L.marker([vessel.lat, vessel.lon], { icon: boatIcon, interactive: false, keyboard: false });
         vesselMarker.on('add', () => {
-          vesselMarker.getElement()!.querySelector('[data-vessel-name]')!.textContent = vessel.name;
+          vesselMarker.getElement()!.querySelector("[data-vessel-name]")!.textContent = tr(vessel.name);
         });
         markersLayerRef.current?.addLayer(vesselMarker);
       });
@@ -315,7 +317,7 @@ export const InteractiveOceanMap: React.FC<OceanMapProps> = ({
     if (isSosActive) {
       const userBoat = vessels.find((v) => v.id === 'V-01') || { lat: selectedCell.lat, lon: selectedCell.lon };
       const sosIcon = L.divIcon({
-        className: 'sos-beacon-marker',
+        className: "sos-beacon-marker",
         html: `
           <div class="relative flex items-center justify-center">
             <div class="absolute w-20 h-20 rounded-full bg-red-500 opacity-60 animate-ping"></div>
@@ -324,7 +326,7 @@ export const InteractiveOceanMap: React.FC<OceanMapProps> = ({
               SOS
             </div>
             <div class="absolute -top-7 px-2 py-0.5 rounded-full bg-red-600 text-white text-[9px] font-extrabold shadow-xl border border-white whitespace-nowrap animate-pulse">
-              SOS DRILL
+              ${tr("SOS drill")}
             </div>
           </div>
         `,
@@ -334,7 +336,7 @@ export const InteractiveOceanMap: React.FC<OceanMapProps> = ({
       const sosMarker = L.marker([userBoat.lat, userBoat.lon], { icon: sosIcon, interactive: false, keyboard: false });
       markersLayerRef.current?.addLayer(sosMarker);
     }
-  }, [gridCells, selectedCell, onSelectCell, recommendedRoute, vessels, showShippingLanes, showRestrictedZones, showVessels, mapLayer, isSosActive]);
+  }, [gridCells, selectedCell, onSelectCell, recommendedRoute, vessels, showShippingLanes, showRestrictedZones, showVessels, mapLayer, isSosActive, tr]);
 
   const handleRecenter = () => {
     const bounds = L.latLngBounds(DEMO_BOUNDS.getSouthWest(), DEMO_BOUNDS.getNorthEast());
@@ -364,9 +366,7 @@ export const InteractiveOceanMap: React.FC<OceanMapProps> = ({
                 ? 'bg-emerald-600 text-white shadow-sm'
                 : 'text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
             }`}
-          >
-            🐟 Fish PFZ
-          </button>
+          >{tr("🐟 Fish PFZ")}</button>
           <button
             onClick={() => setMapLayer('safety')}
             aria-pressed={mapLayer === 'safety'}
@@ -375,9 +375,7 @@ export const InteractiveOceanMap: React.FC<OceanMapProps> = ({
                 ? 'bg-sky-600 text-white shadow-sm'
                 : 'text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
             }`}
-          >
-            🛡️ Sea Safety
-          </button>
+          >{tr("🛡️ Sea Safety")}</button>
           <button
             onClick={() => setMapLayer('sst')}
             aria-pressed={mapLayer === 'sst'}
@@ -386,9 +384,7 @@ export const InteractiveOceanMap: React.FC<OceanMapProps> = ({
                 ? 'bg-amber-600 text-white shadow-sm'
                 : 'text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
             }`}
-          >
-            🌡️ SST Fronts
-          </button>
+          >{tr("🌡️ SST Fronts")}</button>
           <button
             onClick={() => setMapLayer('waves')}
             aria-pressed={mapLayer === 'waves'}
@@ -397,9 +393,7 @@ export const InteractiveOceanMap: React.FC<OceanMapProps> = ({
                 ? 'bg-indigo-600 text-white shadow-sm'
                 : 'text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
             }`}
-          >
-            🌊 Waves
-          </button>
+          >{tr("🌊 Waves")}</button>
         </div>
 
         {/* Basemap Switcher & Overlays */}
@@ -410,11 +404,11 @@ export const InteractiveOceanMap: React.FC<OceanMapProps> = ({
               onClick={() => setShowBasemapMenu(!showBasemapMenu)}
               className="flex items-center space-x-1 px-2.5 py-1.5 rounded-2xl bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border border-slate-200 dark:border-slate-800 text-slate-800 dark:text-slate-200 font-extrabold text-xs shadow-md hover:bg-slate-50 transition-all"
               aria-expanded={showBasemapMenu}
-              aria-label="Map background and overlays"
+              aria-label={tr("Map background and overlays")}
             >
               <Globe2 className="w-3.5 h-3.5 text-sky-600" />
               <span className="hidden sm:inline">
-                {basemap === 'street' ? '🗺️ Street' : basemap === 'satellite' ? '🛰️ Satellite' : '🌊 Ocean'}
+                {basemap === 'street' ? tr("🗺️ Street") : basemap === 'satellite' ? tr("🛰️ Satellite") : tr("🌊 Ocean")}
               </span>
             </button>
 
@@ -427,7 +421,7 @@ export const InteractiveOceanMap: React.FC<OceanMapProps> = ({
                   className={`w-full text-left px-2.5 py-1.5 rounded-xl text-xs font-bold flex items-center space-x-2 ${basemap === 'street' ? 'bg-sky-50 dark:bg-sky-950 text-sky-700 dark:text-sky-300' : 'text-slate-700 dark:text-slate-300 hover:bg-slate-100'}`}
                 >
                   <span>🗺️</span>
-                  <span>Street map (OpenStreetMap)</span>
+                  <span>{tr("Street map (OpenStreetMap)")}</span>
                 </button>
                 <button
                   onClick={() => { setBasemap('satellite'); setShowBasemapMenu(false); }}
@@ -435,7 +429,7 @@ export const InteractiveOceanMap: React.FC<OceanMapProps> = ({
                   className={`w-full text-left px-2.5 py-1.5 rounded-xl text-xs font-bold flex items-center space-x-2 ${basemap === 'satellite' ? 'bg-sky-50 dark:bg-sky-950 text-sky-700 dark:text-sky-300' : 'text-slate-700 dark:text-slate-300 hover:bg-slate-100'}`}
                 >
                   <span>🛰️</span>
-                  <span>Satellite View</span>
+                  <span>{tr("Satellite View")}</span>
                 </button>
                 <button
                   onClick={() => { setBasemap('ocean_bathy'); setShowBasemapMenu(false); }}
@@ -443,12 +437,12 @@ export const InteractiveOceanMap: React.FC<OceanMapProps> = ({
                   className={`w-full text-left px-2.5 py-1.5 rounded-xl text-xs font-bold flex items-center space-x-2 ${basemap === 'ocean_bathy' ? 'bg-sky-50 dark:bg-sky-950 text-sky-700 dark:text-sky-300' : 'text-slate-700 dark:text-slate-300 hover:bg-slate-100'}`}
                 >
                   <span>🌊</span>
-                  <span>Ocean & Bathymetry</span>
+                  <span>{tr("Ocean & Bathymetry")}</span>
                 </button>
                 <div className="border-t border-slate-200 dark:border-slate-700 px-2 py-1 space-y-2">
-                  <label className="flex items-center gap-2"><input type="checkbox" checked={showShippingLanes} onChange={(e) => setShowShippingLanes(e.target.checked)} /> Shipping corridor</label>
-                  <label className="flex items-center gap-2"><input type="checkbox" checked={showRestrictedZones} onChange={(e) => setShowRestrictedZones(e.target.checked)} /> Restricted zone</label>
-                  <label className="flex items-center gap-2"><input type="checkbox" checked={showVessels} onChange={(e) => setShowVessels(e.target.checked)} /> Sample vessels</label>
+                  <label className="flex items-center gap-2"><input type="checkbox" checked={showShippingLanes} onChange={(e) => setShowShippingLanes(e.target.checked)} /> {tr("Shipping corridor")}</label>
+                  <label className="flex items-center gap-2"><input type="checkbox" checked={showRestrictedZones} onChange={(e) => setShowRestrictedZones(e.target.checked)} /> {tr("Restricted zone")}</label>
+                  <label className="flex items-center gap-2"><input type="checkbox" checked={showVessels} onChange={(e) => setShowVessels(e.target.checked)} /> {tr("Sample vessels")}</label>
                 </div>
               </div>
             )}
@@ -458,8 +452,8 @@ export const InteractiveOceanMap: React.FC<OceanMapProps> = ({
           <button
             onClick={handleRecenter}
             className="p-1.5 rounded-2xl bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border border-slate-200 dark:border-slate-800 text-slate-800 dark:text-slate-200 shadow-md hover:bg-slate-50 transition-all"
-            title="Recenter map"
-            aria-label="Recenter map"
+            title={tr("Recenter map")}
+            aria-label={tr("Recenter map")}
           >
             <RotateCcw className="w-3.5 h-3.5" />
           </button>
@@ -467,12 +461,12 @@ export const InteractiveOceanMap: React.FC<OceanMapProps> = ({
       </div>
 
       {/* Real Leaflet Map Container */}
-      <div ref={mapContainerRef} aria-label="Sample marine conditions map" className="ocean-map w-full flex-1 min-h-0 z-0" />
+      <div ref={mapContainerRef} aria-label={tr("Sample marine conditions map")} className="ocean-map w-full flex-1 min-h-0 z-0" />
       {(isOffline || tileError) && (
         <p role="status" className="absolute left-3 bottom-20 z-10 max-w-[230px] rounded-lg bg-slate-900/90 text-white px-2.5 py-1.5 text-[11px]">
           {isOffline
-            ? tileError ? 'Offline overlays · coastline unavailable' : 'Offline map · approximate coastline'
-            : 'Some background tiles are unavailable'}
+            ? tileError ? tr("Offline overlays · coastline unavailable") : tr("Offline map · approximate coastline")
+            : tr("Some background tiles are unavailable")}
         </p>
       )}
 
@@ -481,14 +475,14 @@ export const InteractiveOceanMap: React.FC<OceanMapProps> = ({
         <button
           onClick={handleZoomIn}
           className="w-8 h-8 rounded-xl bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white font-extrabold text-sm shadow-md flex items-center justify-center hover:bg-slate-100 active:scale-95"
-          aria-label="Zoom in"
+          aria-label={tr("Zoom in")}
         >
           +
         </button>
         <button
           onClick={handleZoomOut}
           className="w-8 h-8 rounded-xl bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white font-extrabold text-sm shadow-md flex items-center justify-center hover:bg-slate-100 active:scale-95"
-          aria-label="Zoom out"
+          aria-label={tr("Zoom out")}
         >
           -
         </button>
@@ -498,20 +492,20 @@ export const InteractiveOceanMap: React.FC<OceanMapProps> = ({
       <div className="bg-white/98 dark:bg-slate-900/98 backdrop-blur-md border-t border-slate-200 dark:border-slate-800 px-3.5 py-2 flex flex-wrap items-center justify-between gap-2 text-xs z-[400]">
         <div className="flex items-center space-x-2 text-slate-800 dark:text-slate-200 font-extrabold">
           <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 inline-block animate-pulse"></span>
-          <span>Selected: Cell {selectedCell.cellId}</span>
-          <span className="text-slate-500 font-normal text-[11px] hidden sm:inline">({selectedCell.name})</span>
+          <span>{tr("Selected: Cell {0}", selectedCell.cellId)}</span>
+          <span className="text-slate-500 font-normal text-[11px] hidden sm:inline">({tr(selectedCell.name)})</span>
         </div>
 
         {isSosActive ? (
           <div className="flex items-center space-x-1.5 px-2.5 py-0.5 rounded-full bg-red-600 text-white text-[10px] font-extrabold animate-pulse">
-            <span>SOS drill active</span>
+            <span>{tr("SOS drill active")}</span>
           </div>
         ) : (
           <div className="flex items-center space-x-3 text-[10px] text-slate-600 dark:text-slate-400 font-semibold">
             {LEGENDS[mapLayer].map(([color, label]) => (
               <span key={label} className="flex items-center gap-1">
                 <span className="w-2 h-2 rounded-full" style={{ backgroundColor: color }} />
-                <span>{label}</span>
+                <span>{tr(label)}</span>
               </span>
             ))}
           </div>

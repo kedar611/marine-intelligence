@@ -1,4 +1,5 @@
-import React from 'react';
+import { useLocale } from '../i18n/LocaleProvider';
+import React, { useState } from 'react';
 import { Modal } from './Modal';
 import { LanguageCode } from '../types/marine';
 import { SUPPORTED_LANGUAGES } from '../services/languageService';
@@ -8,7 +9,7 @@ interface LanguageModalProps {
   isOpen: boolean;
   onClose: () => void;
   currentLang: LanguageCode;
-  onSelectLang: (lang: LanguageCode) => void;
+  onSelectLang: (lang: LanguageCode) => Promise<void>;
 }
 
 export const LanguageModal: React.FC<LanguageModalProps> = ({
@@ -17,11 +18,22 @@ export const LanguageModal: React.FC<LanguageModalProps> = ({
   currentLang,
   onSelectLang,
 }) => {
+  const { tr } = useLocale();
+  const [switching, setSwitching] = useState(false);
+  const [failed, setFailed] = useState(false);
   if (!isOpen) return null;
 
-  const handleSelect = (code: LanguageCode) => {
-    onSelectLang(code);
-    onClose();
+  const handleSelect = async (code: LanguageCode) => {
+    setSwitching(true);
+    setFailed(false);
+    try {
+      await onSelectLang(code);
+      onClose();
+    } catch {
+      setFailed(true);
+    } finally {
+      setSwitching(false);
+    }
   };
 
   return (
@@ -34,13 +46,13 @@ export const LanguageModal: React.FC<LanguageModalProps> = ({
               <Globe className="w-5 h-5" />
             </div>
             <div>
-              <h2 id="language-title" className="text-sm font-extrabold">अपनी भाषा चुनें / Select Language</h2>
-              <p className="text-[11px] text-slate-400">10 Indian Coastal Regional Languages</p>
+              <h2 id="language-title" className="text-sm font-extrabold">{tr("Select language")}</h2>
+              <p className="text-[11px] text-slate-400">{tr("10 Indian Coastal Regional Languages")}</p>
             </div>
           </div>
           <button
             onClick={onClose}
-            aria-label="Close dialog"
+            aria-label={tr("Close dialog")}
             className="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-white transition-all"
           >
             <X className="w-4 h-4" />
@@ -54,7 +66,8 @@ export const LanguageModal: React.FC<LanguageModalProps> = ({
             return (
               <button
                 key={lang.code}
-                onClick={() => handleSelect(lang.code)}
+                onClick={() => void handleSelect(lang.code)}
+                disabled={switching}
                 className={`p-3 rounded-xl border text-left flex items-center justify-between transition-all ${
                   isSelected
                     ? 'bg-sky-50 dark:bg-sky-950/60 border-sky-600 shadow-sm ring-2 ring-sky-500/30'
@@ -62,11 +75,11 @@ export const LanguageModal: React.FC<LanguageModalProps> = ({
                 }`}
               >
                 <div>
-                  <div className="text-base font-extrabold text-slate-900 dark:text-white">
+                  <div lang={lang.code} className="text-base font-extrabold text-slate-900 dark:text-white">
                     {lang.nativeLabel}
                   </div>
                   <div className="text-[10px] font-semibold text-slate-500 dark:text-slate-400 mt-0.5">
-                    {lang.label} • <span className="text-sky-700 dark:text-sky-400 font-bold">{lang.region}</span>
+                    {tr(lang.label)} • <span className="text-sky-700 dark:text-sky-400 font-bold">{tr(lang.region)}</span>
                   </div>
                 </div>
 
@@ -80,10 +93,10 @@ export const LanguageModal: React.FC<LanguageModalProps> = ({
           })}
         </div>
 
+        {switching && <p role="status" className="px-4 py-2 text-sm">{tr("Switching language…")}</p>}
+        {failed && <p role="alert" className="px-4 py-2 text-sm">{tr("Could not load the selected language. Try again.")}</p>}
         {/* Footer */}
-        <div className="p-3 bg-slate-50 dark:bg-slate-950 border-t border-slate-200 dark:border-slate-800 text-center text-[11px] text-slate-500 dark:text-slate-400 font-medium">
-          Changing the language updates translated labels and selects the voice for forecast and exercise playback.
-        </div>
+        <div className="p-3 bg-slate-50 dark:bg-slate-950 border-t border-slate-200 dark:border-slate-800 text-center text-[11px] text-slate-500 dark:text-slate-400 font-medium">{tr("Changing the language updates translated labels and selects the voice for forecast and exercise playback.")}</div>
       </div>
     </Modal>
   );
