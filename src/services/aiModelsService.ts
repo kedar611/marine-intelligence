@@ -333,15 +333,8 @@ export class RouteOptimizationService {
       waypoints.push([targetCell.lat, targetCell.lon]);
     }
 
-    const distanceKm = +waypoints.slice(1).reduce((total, end, index) => {
-      const [startLat, startLon] = waypoints[index];
-      const radians = Math.PI / 180;
-      const deltaLat = (end[0] - startLat) * radians;
-      const deltaLon = (end[1] - startLon) * radians;
-      const a = Math.sin(deltaLat / 2) ** 2 +
-        Math.cos(startLat * radians) * Math.cos(end[0] * radians) * Math.sin(deltaLon / 2) ** 2;
-      return total + 2 * 6371 * Math.asin(Math.sqrt(Math.min(1, a)));
-    }, 0).toFixed(1);
+    const route = targetCell.restrictedZone ? waypoints : clearDemoRoute(waypoints);
+    const distanceKm = Number(routeDistanceKm(route).toFixed(1));
     const speedKnots = 8.5; // typical fishing trawler speed
     const speedKmH = speedKnots * 1.852;
     const estimatedTimeMinutes = Math.round((distanceKm / speedKmH) * 60);
@@ -349,18 +342,66 @@ export class RouteOptimizationService {
     return {
       routeId: `ROUTE-${targetCell.cellId}-OPT-B`,
       name: tr("Illustrative route to Cell {0}", targetCell.cellId),
-      waypoints,
+      waypoints: route,
       distanceKm,
       estimatedTimeMinutes,
-      avoidsShippingLane: !intersectsDemoArea(waypoints, SHIPPING_LANE_POLYGON),
-      avoidsRestrictedZone: !targetCell.restrictedZone && !intersectsDemoArea(waypoints, RESTRICTED_ZONE_POLYGON),
+      avoidsShippingLane: !intersectsDemoArea(route, SHIPPING_LANE_POLYGON),
+      avoidsRestrictedZone: !targetCell.restrictedZone && !intersectsDemoArea(route, RESTRICTED_ZONE_POLYGON),
     };
   }
 }
 
+type RoutePoint = [number, number];
+type DemoArea = { south: number; north: number; west: number; east: number };
+
+function demoArea(points: RoutePoint[]): DemoArea {
+  return {
+    south: Math.min(...points.map(([lat]) => lat)),
+    north: Math.max(...points.map(([lat]) => lat)),
+    west: Math.min(...points.map(([, lon]) => lon)),
+    east: Math.max(...points.map(([, lon]) => lon)),
+  };
+}
+
+function clearDemoRoute(preferred: RoutePoint[]): RoutePoint[] {
+  const avoidsHazards = (path: RoutePoint[]) =>
+    !intersectsDemoArea(path, SHIPPING_LANE_POLYGON) && !intersectsDemoArea(path, RESTRICTED_ZONE_POLYGON);
+  if (avoidsHazards(preferred)) return preferred;
+
+  const start = preferred[0];
+  const end = preferred[preferred.length - 1];
+  const { south, north, west, east } = demoArea(SHIPPING_LANE_POLYGON);
+  const margin = 0.01;
+  const entryLon = start[1] > east ? east + margin : west - margin;
+  const exitLon = start[1] > east ? west - margin : east + margin;
+  const alternatives: RoutePoint[][] = [[start, end]];
+
+  // Try a path around either end of the demo shipping corridor, with room to turn.
+  for (const lat of [south - margin, north + margin]) {
+    const entry: RoutePoint = [lat, entryLon];
+    alternatives.push([start, entry, end], [start, entry, [lat, exitLon], end]);
+  }
+
+  return alternatives.filter(avoidsHazards)
+    .sort((a, b) => routeDistanceKm(a) - routeDistanceKm(b))[0] ?? preferred;
+}
+
+function routeDistanceKm(waypoints: RoutePoint[]): number {
+  return waypoints.slice(1).reduce((total, end, index) => {
+    const [startLat, startLon] = waypoints[index];
+    const radians = Math.PI / 180;
+    const deltaLat = (end[0] - startLat) * radians;
+    const deltaLon = (end[1] - startLon) * radians;
+    const a = Math.sin(deltaLat / 2) ** 2 +
+      Math.cos(startLat * radians) * Math.cos(end[0] * radians) * Math.sin(deltaLon / 2) ** 2;
+    return total + 2 * 6371 * Math.asin(Math.sqrt(Math.min(1, a)));
+  }, 0);
+}
+
 function intersectsDemoArea(waypoints: [number, number][], bounds: [number, number][]): boolean {
-  const min = [Math.min(...bounds.map(([lat]) => lat)), Math.min(...bounds.map(([, lon]) => lon))];
-  const max = [Math.max(...bounds.map(([lat]) => lat)), Math.max(...bounds.map(([, lon]) => lon))];
+  const { south, north, west, east } = demoArea(bounds);
+  const min = [south, west];
+  const max = [north, east];
 
   return waypoints.slice(1).some((end, index) => {
     const start = waypoints[index];

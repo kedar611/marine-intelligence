@@ -144,6 +144,8 @@ nav button {
     position: sticky;
     top: env(safe-area-inset-top, 0px);
   }
+
+  .grid-map-heading { scroll-margin-top: 9rem; }
 }
 
 @media (min-width: 640px) and (pointer: fine) {

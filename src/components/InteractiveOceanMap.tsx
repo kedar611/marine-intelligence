@@ -11,7 +11,7 @@ import {
   RESTRICTED_ZONE_POLYGON,
   HARBOR_START_LOCATION
 } from '../data/mockOceanGrid';
-import { RotateCcw, Globe2, Hand } from 'lucide-react';
+import { RotateCcw, Globe2, Hand, Route } from 'lucide-react';
 import { PFZModelService, SafetyModelService } from '../services/aiModelsService';
 import { addOfflineCoastline, STREET_MAP } from '../services/mapBackgrounds';
 import { useMapTouch } from '../services/useMapTouch';
@@ -21,7 +21,7 @@ interface OceanMapProps {
   gridCells: OceanGridCell[];
   selectedCell: OceanGridCell;
   onSelectCell: (cell: OceanGridCell) => void;
-  recommendedRoute?: OptimizedRoute;
+  sampleRoute?: { path: OptimizedRoute | null; caution: boolean; rationale: string };
   vessels: VesselTrack[];
   initialLayer?: MapLayer;
   isOffline?: boolean;
@@ -37,6 +37,19 @@ const DEMO_BOUNDS = L.latLngBounds([
   ...SHIPPING_LANE_POLYGON,
   ...RESTRICTED_ZONE_POLYGON,
 ]);
+
+const MAP_FIT = { paddingTopLeft: L.point(20, 24), paddingBottomRight: L.point(48, 24), maxZoom: 10, animate: false };
+
+function cellBounds({ lat, lon }: OceanGridCell) {
+  const halfCell = 0.05;
+  return L.latLngBounds([lat - halfCell, lon - halfCell], [lat + halfCell, lon + halfCell]);
+}
+
+function overviewBounds(cells: OceanGridCell[]) {
+  const bounds = L.latLngBounds(DEMO_BOUNDS.getSouthWest(), DEMO_BOUNDS.getNorthEast());
+  cells.forEach((cell) => bounds.extend(cellBounds(cell)));
+  return bounds;
+}
 
 const LEGENDS: Record<MapLayer, Array<[string, string]>> = {
   pfz: [['#10b981', 'High PFZ'], ['#f59e0b', 'Moderate'], ['#64748b', 'Low'], ['#ef4444', 'Restricted']],
@@ -85,7 +98,7 @@ export const InteractiveOceanMap: React.FC<OceanMapProps> = ({
   gridCells,
   selectedCell,
   onSelectCell,
-  recommendedRoute,
+  sampleRoute,
   vessels,
   initialLayer = 'pfz',
   isOffline = false,
@@ -104,8 +117,12 @@ export const InteractiveOceanMap: React.FC<OceanMapProps> = ({
   const [showRestrictedZones, setShowRestrictedZones] = useState(true);
   const [showVessels, setShowVessels] = useState(true);
   const [showBasemapMenu, setShowBasemapMenu] = useState(false);
+  const [coastlineError, setCoastlineError] = useState(false);
   const [tileError, setTileError] = useState(false);
   const { setMap, moveMap, toggleMoveMap } = useMapTouch();
+  const showRoutes = sampleRoute !== undefined;
+  const recommendedRoute = sampleRoute?.path;
+  const routeColor = sampleRoute?.caution ? '#b45309' : '#047857';
 
   // Initialize Leaflet Map
   useEffect(() => {
@@ -113,30 +130,32 @@ export const InteractiveOceanMap: React.FC<OceanMapProps> = ({
     if (!container) return;
     const map = L.map(container, { minZoom: 6, maxZoom: 19, zoomControl: false, zoomSnap: 0.5 });
     map.createPane('coastline').style.zIndex = '180';
+    map.createPane('sample-route').style.zIndex = '410';
     setMap(map);
     map.attributionControl?.setPrefix(false);
     mapInstanceRef.current = map;
     markersLayerRef.current = L.layerGroup().addTo(map);
-    const bounds = L.latLngBounds(DEMO_BOUNDS.getSouthWest(), DEMO_BOUNDS.getNorthEast());
-    gridCellsRef.current.forEach((cell) => bounds.extend([cell.lat, cell.lon]));
-    map.fitBounds(bounds, { paddingTopLeft: [20, 24], paddingBottomRight: [48, 24], maxZoom: 10 });
-    const observer = new ResizeObserver(() => map.invalidateSize({ pan: false }));
-    observer.observe(container);
+    map.fitBounds(overviewBounds(gridCellsRef.current), MAP_FIT);
 
     return () => {
-      observer.disconnect();
       map.remove();
       markersLayerRef.current = null;
       mapInstanceRef.current = null;
     };
   }, [setMap]);
 
-  // Update Basemap Tiles
   useEffect(() => {
     const map = mapInstanceRef.current;
     if (!map) return;
+    setCoastlineError(false);
+    return addOfflineCoastline(map, () => setCoastlineError(true), 'coastline', tr);
+  }, [tr]);
+
+  // Draw online tiles above the bundled coastline.
+  useEffect(() => {
+    const map = mapInstanceRef.current;
     setTileError(false);
-    if (isOffline) return addOfflineCoastline(map, () => setTileError(true), 'coastline', tr);
+    if (!map || isOffline) return;
     const tileCfg = BASEMAP_TILES[basemap];
     const tiles = L.tileLayer(tileCfg.url, {
       maxNativeZoom: tileCfg.maxZoom,
@@ -144,17 +163,10 @@ export const InteractiveOceanMap: React.FC<OceanMapProps> = ({
       referrerPolicy: 'strict-origin-when-cross-origin',
       attribution: tileCfg.attribution,
     });
-    let removeFallback: (() => void) | undefined;
-    tiles.on('tileerror', () => {
-      setTileError(true);
-      removeFallback ??= addOfflineCoastline(map, undefined, 'coastline', tr);
-    });
+    tiles.on('tileerror', () => setTileError(true));
     tiles.addTo(map);
-    return () => {
-      tiles.remove();
-      removeFallback?.();
-    };
-  }, [basemap, isOffline, tr]);
+    return () => { tiles.remove(); };
+  }, [basemap, isOffline]);
 
   useEffect(() => {
     gridCellsRef.current = gridCells;
@@ -204,13 +216,11 @@ export const InteractiveOceanMap: React.FC<OceanMapProps> = ({
 
     // 3. Recommended Navigation Safe Route
     if (recommendedRoute && recommendedRoute.waypoints.length > 0) {
-      const routeCoords = recommendedRoute.waypoints.map(([lat, lon]) => [lat, lon] as [number, number]);
+      const routeCoords = recommendedRoute.waypoints;
+      const routeOptions = { pane: 'sample-route', interactive: false, lineCap: 'round' } as const;
+      markersLayerRef.current.addLayer(L.polyline(routeCoords, { ...routeOptions, color: '#fff', weight: 7 }));
       const routeLine = L.polyline(routeCoords, {
-        color: '#10b981',
-        weight: 4,
-        dashArray: '8, 6',
-        lineCap: 'round',
-        lineJoin: 'round',
+        ...routeOptions, className: 'sample-route-line', color: routeColor, weight: 4, dashArray: '8, 6',
       });
       markersLayerRef.current.addLayer(routeLine);
 
@@ -218,7 +228,7 @@ export const InteractiveOceanMap: React.FC<OceanMapProps> = ({
       routeCoords.forEach(([lat, lon], idx) => {
         const isStart = idx === 0;
         const isEnd = idx === routeCoords.length - 1;
-        const dotColor = isStart ? '#0284c7' : isEnd ? '#10b981' : '#f59e0b';
+        const dotColor = isStart ? '#0284c7' : isEnd ? routeColor : '#f59e0b';
         const dotIcon = L.divIcon({
           className: "custom-waypoint",
           html: `<div style="background:${dotColor}; width:12px; height:12px; border-radius:50%; border:2px solid #ffffff; box-shadow:0 0 6px rgba(0,0,0,0.4);"></div>`,
@@ -290,17 +300,16 @@ export const InteractiveOceanMap: React.FC<OceanMapProps> = ({
       });
       cellMarker.on('click', () => onSelectCell(cell));
 
-      // Hotspot Halo Circle
-      const haloCircle = L.circle([cell.lat, cell.lon], {
-        radius: isSelected ? 4500 : 3500,
-        color: badgeColor,
+      const gridSquare = L.rectangle(cellBounds(cell), {
+        className: 'marine-grid-cell',
+        color: isSelected ? '#0369a1' : badgeColor,
         weight: isSelected ? 2 : 1,
         fillColor: badgeColor,
         fillOpacity: isSelected ? 0.35 : 0.18,
       });
-      haloCircle.on('click', () => onSelectCell(cell));
+      gridSquare.on('click', () => onSelectCell(cell));
 
-      markersLayerRef.current?.addLayer(haloCircle);
+      markersLayerRef.current?.addLayer(gridSquare);
       markersLayerRef.current?.addLayer(cellMarker);
     });
 
@@ -360,12 +369,32 @@ export const InteractiveOceanMap: React.FC<OceanMapProps> = ({
       const sosMarker = L.marker([userBoat.lat, userBoat.lon], { icon: sosIcon, interactive: false, keyboard: false });
       markersLayerRef.current?.addLayer(sosMarker);
     }
-  }, [gridCells, selectedCell, onSelectCell, recommendedRoute, vessels, showShippingLanes, showRestrictedZones, showVessels, mapLayer, isSosActive, tr]);
+  }, [gridCells, selectedCell, onSelectCell, recommendedRoute, routeColor, vessels, showShippingLanes, showRestrictedZones, showVessels, mapLayer, isSosActive, tr]);
+
+  useEffect(() => {
+    const map = mapInstanceRef.current;
+    const container = mapContainerRef.current;
+    if (!map || !container) return;
+
+    const selectedBounds = showRoutes ? cellBounds(selectedCell) : null;
+    if (selectedBounds) recommendedRoute?.waypoints.forEach((point) => selectedBounds.extend(point));
+
+    const fitSelection = () => {
+      if (selectedBounds && !map.getBounds().contains(selectedBounds)) map.fitBounds(selectedBounds, MAP_FIT);
+    };
+    const observer = new ResizeObserver(() => {
+      map.invalidateSize({ pan: false });
+      fitSelection();
+    });
+    observer.observe(container);
+    fitSelection();
+    return () => observer.disconnect();
+  }, [recommendedRoute, selectedCell, showRoutes]);
 
   const handleRecenter = () => {
-    const bounds = L.latLngBounds(DEMO_BOUNDS.getSouthWest(), DEMO_BOUNDS.getNorthEast());
-    gridCells.forEach((cell) => bounds.extend([cell.lat, cell.lon]));
-    mapInstanceRef.current?.fitBounds(bounds, { paddingTopLeft: [20, 24], paddingBottomRight: [48, 24], maxZoom: 10 });
+    const bounds = overviewBounds(gridCells);
+    recommendedRoute?.waypoints.forEach((point) => bounds.extend(point));
+    mapInstanceRef.current?.fitBounds(bounds, MAP_FIT);
   };
 
   const handleZoomIn = () => {
@@ -487,6 +516,19 @@ export const InteractiveOceanMap: React.FC<OceanMapProps> = ({
         </div>
       </div>
 
+      {showRoutes && (
+        <div role="group" aria-label={tr("Grid cell")} className="grid grid-cols-4 gap-1.5 px-2 pb-2 sm:flex sm:flex-wrap sm:items-center sm:px-3">
+          <span className="col-span-4 text-xs font-bold">{tr("Grid cell")}</span>
+          {[...gridCells].sort((a, b) => a.cellId.localeCompare(b.cellId)).map((cell) => (
+            <button key={cell.cellId} type="button" onClick={() => onSelectCell(cell)}
+              aria-pressed={selectedCell.cellId === cell.cellId} aria-label={tr("Cell {0}", cell.cellId)}
+              className="touch-target min-w-9 rounded-lg border border-slate-300 px-2 py-1 text-xs font-extrabold aria-pressed:border-sky-700 aria-pressed:bg-sky-700 aria-pressed:text-white dark:border-slate-700">
+              {cell.cellId}
+            </button>
+          ))}
+        </div>
+      )}
+
       <div className="relative">
         <div ref={mapContainerRef} aria-label={tr("Sample marine conditions map")}
           className={`ocean-map map-height relative z-0 w-full ${isInsideDeviceFrame ? '' : 'lg:min-h-[32rem]'}`} />
@@ -499,6 +541,26 @@ export const InteractiveOceanMap: React.FC<OceanMapProps> = ({
             aria-label={tr("Zoom out")}>−</button>
         </div>
       </div>
+
+      {sampleRoute && (
+        <div role="status" className={`flex items-start gap-2 border-t px-3 py-2.5 text-xs ${
+          recommendedRoute && !sampleRoute.caution
+            ? 'border-emerald-200 bg-emerald-50 text-emerald-950 dark:border-emerald-900 dark:bg-emerald-950 dark:text-emerald-100'
+            : 'border-amber-200 bg-amber-50 text-amber-950 dark:border-amber-900 dark:bg-amber-950 dark:text-amber-100'
+        }`}>
+          <Route className="h-4 w-4 shrink-0" aria-hidden="true" />
+          <div className="min-w-0">
+            <p className="font-bold">{recommendedRoute?.name ?? tr("No sample route to Cell {0}", selectedCell.cellId)}</p>
+            {recommendedRoute && (
+              <p>
+                {tr("{0} km · {1} min outbound", recommendedRoute.distanceKm, recommendedRoute.estimatedTimeMinutes)}
+                {sampleRoute.caution && <> · {tr("Caution")}</>}
+              </p>
+            )}
+            {!recommendedRoute && <p className="mt-0.5">{sampleRoute.rationale}</p>}
+          </div>
+        </div>
+      )}
 
       {/* Map Footer Status Bar */}
       <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 px-3 py-2 text-xs dark:border-slate-800">
@@ -526,7 +588,7 @@ export const InteractiveOceanMap: React.FC<OceanMapProps> = ({
         {(isOffline || tileError) && (
           <p role="status" className="w-full text-[11px] text-slate-600 dark:text-slate-300">
             {isOffline
-              ? tileError ? tr("Offline overlays · coastline unavailable") : tr("Offline map · approximate coastline")
+              ? coastlineError ? tr("Offline overlays · coastline unavailable") : tr("Offline map · approximate coastline")
               : tr("Some background tiles are unavailable")}
           </p>
         )}

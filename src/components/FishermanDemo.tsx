@@ -12,8 +12,8 @@ import { FishermanView } from './FishermanView';
 import { SihPitchModal } from './SihPitchModal';
 import { SosModal } from './SosModal';
 
-export default function FishermanDemo({ language, isOffline, compact }: {
-  language: LanguageCode; isOffline: boolean; compact: boolean;
+export default function FishermanDemo({ language, isOffline, compact, focusMap }: {
+  language: LanguageCode; isOffline: boolean; compact: boolean; focusMap: boolean;
 }) {
   const { tr } = useLocale();
   const [scenario, setScenario] = useState<SystemScenario>('normal');
@@ -77,7 +77,7 @@ export default function FishermanDemo({ language, isOffline, compact }: {
         vessels={INITIAL_VESSELS} advisories={INITIAL_ADVISORIES.filter((item) => item.active && item.affectedCells.includes(cellId))}
         onOpenCatchModal={() => setModal('catch')} onOpenSosModal={() => setModal('sos')}
         onOpenReasoningModal={() => setModal('reasoning')} isPlayingAudio={playing} onToggleAudio={listen}
-        isInsideDeviceFrame={compact} isSosActive={sosActive} />
+        isInsideDeviceFrame={compact} isSosActive={sosActive} focusMap={focusMap} />
       <AgenticReasoningModal isOpen={modal === 'reasoning'} onClose={() => setModal(null)} decision={decision} />
       <SihPitchModal isOpen={modal === 'pitch'} onClose={() => setModal(null)} onSetScenario={selectScenario} />
       <SosModal isOpen={modal === 'sos'} onClose={() => setModal(null)} isActive={sosActive} onSetActive={setSosActive} />

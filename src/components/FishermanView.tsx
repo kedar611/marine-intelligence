@@ -1,5 +1,5 @@
 import { useLocale } from '../i18n/LocaleProvider';
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   OceanGridCell,
   AgentDecisionResult,
@@ -46,6 +46,7 @@ interface FishermanViewProps {
   onToggleAudio: () => void;
   isInsideDeviceFrame?: boolean;
   isSosActive?: boolean;
+  focusMap?: boolean;
 }
 
 export const FishermanView: React.FC<FishermanViewProps> = ({
@@ -66,11 +67,19 @@ export const FishermanView: React.FC<FishermanViewProps> = ({
   onToggleAudio,
   isInsideDeviceFrame = false,
   isSosActive = false,
+  focusMap = false,
 }) => {
   const { tr, locale } = useLocale();
   const t = TRANSLATIONS[currentLang] || TRANSLATIONS.en;
   const [voiceQueryInput, setVoiceQueryInput] = useState('');
   const [askedQuery, setAskedQuery] = useState('');
+  const mapHeading = useRef<HTMLHeadingElement>(null);
+
+  useEffect(() => {
+    if (!focusMap) return;
+    mapHeading.current?.focus({ preventScroll: true });
+    mapHeading.current?.scrollIntoView({ block: 'start' });
+  }, [focusMap]);
 
   const statusTheme = {
     SAFE_TO_GO: {
@@ -293,7 +302,7 @@ export const FishermanView: React.FC<FishermanViewProps> = ({
         {/* Map Container */}
         <div className="min-w-0 space-y-2 w-full lg:col-span-2">
           <div className="flex flex-wrap justify-between items-center gap-x-3 gap-y-1 px-1">
-            <h2 className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white flex items-center space-x-1.5">
+            <h2 ref={mapHeading} tabIndex={-1} className="grid-map-heading text-xs sm:text-sm font-bold text-slate-900 dark:text-white flex items-center space-x-1.5">
               <Compass className="w-4 h-4 shrink-0 text-sky-700 dark:text-sky-400" />
               <span>{tr("Marine map and sample route")}</span>
             </h2>
@@ -304,7 +313,8 @@ export const FishermanView: React.FC<FishermanViewProps> = ({
             gridCells={allCells}
             selectedCell={selectedCell}
             onSelectCell={onSelectCell}
-            recommendedRoute={decision.recommendedRoute ?? undefined}
+            sampleRoute={{ path: decision.recommendedRoute, caution: decision.verdictBadge === 'MODERATE_CAUTION',
+              rationale: decision.decisionRationale }}
             vessels={vessels}
             isOffline={isOffline}
             isSosActive={isSosActive}

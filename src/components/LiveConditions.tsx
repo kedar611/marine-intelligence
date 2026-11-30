@@ -1,6 +1,6 @@
 import { useLocale } from '../i18n/LocaleProvider';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Clock, Compass, Info, LocateFixed, RefreshCw, Thermometer, ThermometerSun, Volume2, VolumeX, Waves, Wind } from 'lucide-react';
+import { Clock, Compass, Grid2X2, Info, LocateFixed, RefreshCw, Thermometer, ThermometerSun, Volume2, VolumeX, Waves, Wind } from 'lucide-react';
 import { distanceBetweenPoints, loadLiveForecast, type LiveForecast, type UserLocation } from '../services/liveForecast';
 import { LiveLocationMap } from './LiveLocationMap';
 import { useOnlineRefresh } from '../services/useOnlineRefresh';
@@ -39,11 +39,12 @@ function locate(): Promise<UserLocation> {
 const card = 'min-w-0 break-words rounded-2xl border border-slate-200 bg-white p-3 shadow-sm dark:border-slate-800 dark:bg-slate-900 sm:p-4';
 const action = 'touch-target inline-flex min-h-9 max-w-full items-center justify-center gap-1.5 rounded-xl px-2.5 py-2 text-xs font-semibold disabled:opacity-50 sm:gap-2 sm:px-3.5 sm:text-sm';
 
-export function LiveConditions({ isOffline, language, stormFeed, compact = false }: {
+export function LiveConditions({ isOffline, language, stormFeed, compact = false, onOpenGridMap }: {
   isOffline: boolean;
   language: LanguageCode;
   stormFeed: StormFeed;
   compact?: boolean;
+  onOpenGridMap: () => void;
 }) {
   const { tr, locale } = useLocale();
   const timeLabel = (time: number, timezone: string) => formatForecastTime(time, timezone, locale);
@@ -232,8 +233,14 @@ export function LiveConditions({ isOffline, language, stormFeed, compact = false
       <div className={`grid min-w-0 grid-cols-1 gap-4 ${compact ? '' : 'lg:grid-cols-[minmax(0,2fr)_minmax(300px,1fr)]'}`}>
         <div className="min-w-0 space-y-4">
           <div className={card}>
-            <h2 className="mb-2.5 flex items-center gap-2 text-sm font-bold">
-              <Compass className="h-4 w-4 text-sky-700 dark:text-sky-300" /> {tr("Fisherman map")}</h2>
+            <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
+              <h2 className="flex items-center gap-2 text-sm font-bold">
+                <Compass className="h-4 w-4 shrink-0 text-sky-700 dark:text-sky-300" /> {tr("Fisherman map")}</h2>
+              <button type="button" onClick={onOpenGridMap}
+                className={`${action} border border-sky-200 bg-sky-50 text-sky-800 hover:bg-sky-100 dark:border-sky-900 dark:bg-sky-950 dark:text-sky-200`}>
+                <Grid2X2 className="h-4 w-4 shrink-0" /> {tr("Mumbai grid map")}
+              </button>
+            </div>
             <LiveLocationMap location={point} marinePoint={marine ?? null} locationLabel={area}
               showMumbaiStreetMap={!location} isOffline={isOffline} />
             {location && <p className="mt-2 text-xs text-slate-600 dark:text-slate-400">{tr("{0}°, {1}° · Location accuracy about {2} m", Number(location.latitude.toFixed(4)), Number(location.longitude.toFixed(4)), Math.round(location.accuracy))}</p>}
