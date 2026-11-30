@@ -1,8 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { LocateFixed, RefreshCw } from 'lucide-react';
+import { Clock, Compass, Info, LocateFixed, RefreshCw, Thermometer, ThermometerSun, Volume2, VolumeX, Waves, Wind } from 'lucide-react';
 import { distanceBetweenPoints, loadLiveForecast, type LiveForecast, type UserLocation } from '../services/liveForecast';
 import { LiveLocationMap } from './LiveLocationMap';
 import { useOnlineRefresh } from '../services/useOnlineRefresh';
+import { AdvisoryPlayback } from '../services/voiceService';
+import { reading, reviewForecast } from '../services/forecastAgent';
+import type { LanguageCode } from '../types/marine';
+import { ForecastAssistant, ForecastReasoning } from './ForecastAssistant';
+import { StormBulletins, type StormFeed } from './StormBulletins';
 
 const FORECAST_INTERVAL = 6 * 60 * 60 * 1000;
 const MUMBAI_COAST = { latitude: 18.56, longitude: 72.76, accuracy: 0 } satisfies UserLocation;
@@ -11,10 +16,6 @@ function timeLabel(time: number, timezone: string) {
   return new Intl.DateTimeFormat('en-IN', {
     weekday: 'short', hour: 'numeric', minute: '2-digit', timeZoneName: 'short', timeZone: timezone,
   }).format(time);
-}
-
-function valueLabel(value: number | null | undefined, unit: string, digits = 1) {
-  return value == null ? '—' : `${Number(value.toFixed(digits))} ${unit}`;
 }
 
 function locate(): Promise<UserLocation> {
@@ -35,18 +36,32 @@ function locate(): Promise<UserLocation> {
 }
 
 const card = 'rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900';
-const action = 'inline-flex items-center justify-center gap-2 rounded-xl px-3.5 py-2 text-sm font-semibold disabled:opacity-50';
+const action = 'inline-flex min-h-9 items-center justify-center gap-1.5 rounded-xl px-2.5 py-2 text-xs font-semibold disabled:opacity-50 sm:gap-2 sm:px-3.5 sm:text-sm';
 
-export function LiveConditions({ isOffline }: { isOffline: boolean }) {
+export function LiveConditions({ isOffline, language, stormFeed, compact = false }: {
+  isOffline: boolean;
+  language: LanguageCode;
+  stormFeed: StormFeed;
+  compact?: boolean;
+}) {
   const [location, setLocation] = useState<UserLocation | null>(null);
   const [forecast, setForecast] = useState<LiveForecast | null>(null);
   const [loading, setLoading] = useState(false);
   const [locating, setLocating] = useState(false);
   const [forecastError, setForecastError] = useState('');
   const [locationError, setLocationError] = useState('');
+  const [reasoningOpen, setReasoningOpen] = useState(false);
+  const [playing, setPlaying] = useState(false);
+  const [audioError, setAudioError] = useState('');
   const activeRequest = useRef<AbortController | null>(null);
   const locationRequest = useRef<object | null>(null);
   const point = location ?? MUMBAI_COAST;
+
+  useEffect(() => {
+    setPlaying(false);
+    setAudioError('');
+    return () => AdvisoryPlayback.stop();
+  }, [language, forecast]);
 
   useEffect(() => () => {
     locationRequest.current = null;
@@ -117,137 +132,150 @@ export function LiveConditions({ isOffline }: { isOffline: boolean }) {
   const weather = forecast?.weather;
   const marine = forecast?.marine;
   const marineDistance = marine ? distanceBetweenPoints(point, marine) : null;
-  const timezone = weather?.timezone ?? marine?.timezone ?? 'UTC';
+  const timezone = weather?.timezone ?? marine?.timezone ?? 'Asia/Kolkata';
   const hours = [...new Set([...(weather?.hourlyWind.keys() ?? []), ...(marine?.hourlyWaves.keys() ?? [])])]
     .filter((hour) => hour >= (forecast?.loadedAt ?? Date.now()))
     .sort((a, b) => a - b)
     .slice(0, 12);
   const area = location ? 'Your location' : 'Mumbai coast';
+  const live = Boolean(forecast && !isOffline && !forecastError);
+  const review = reviewForecast(forecast, stormFeed.data?.entries ?? null, area);
+  const sourceStatus = forecast
+    ? `${live ? 'Latest forecast' : 'Last available forecast'} from Open-Meteo. Fetched ${timeLabel(forecast.loadedAt, timezone)}. Forecasts refresh every six hours while this page is open.`
+    : loading ? 'Fetching weather and marine models from Open-Meteo…' : 'No forecast has been loaded.';
+  const listenAvailable = weather?.windSpeed != null || marine?.waveHeight != null;
+
+  function listen() {
+    if (playing) {
+      AdvisoryPlayback.stop();
+      setPlaying(false);
+      return;
+    }
+    if (!forecast || !listenAvailable) return;
+    setAudioError('');
+    setPlaying(true);
+    AdvisoryPlayback.playForecast(language, forecast, (played) => {
+      setPlaying(false);
+      if (!played) setAudioError('Your device has no available voice for the selected language. Try another language or check your device’s speech settings.');
+    });
+  }
+
+  const metrics = [
+    { label: 'Wind speed', value: reading(weather?.windSpeed, 'km/h'), detail: `Gusts ${reading(weather?.windGusts, 'km/h')}`, icon: Wind, color: 'text-sky-700 dark:text-sky-300' },
+    { label: 'Wave height', value: reading(marine?.waveHeight, 'm', 2), detail: `Period ${reading(marine?.wavePeriod, 's')}`, icon: Waves, color: 'text-teal-700 dark:text-teal-300' },
+    { label: 'Sea temperature', value: reading(marine?.seaTemperature, '°C'), detail: 'Ocean surface', icon: Thermometer, color: 'text-orange-700 dark:text-orange-300' },
+    { label: 'Air temperature', value: reading(weather?.airTemperature, '°C'), detail: weather ? 'Weather model' : 'Unavailable', icon: ThermometerSun, color: 'text-amber-700 dark:text-amber-300' },
+  ];
 
   return (
     <section aria-labelledby="live-conditions-title" className="space-y-4">
-      <div className={card}>
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h1 id="live-conditions-title" className="text-xl font-extrabold">Live marine conditions</h1>
-            <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
-              {area} · Refreshes every six hours while the app is open.
-            </p>
+      <div className="rounded-2xl border border-sky-900 bg-gradient-to-br from-sky-950 via-slate-900 to-slate-950 p-4 text-white shadow-sm sm:p-5">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-bold ${
+                live ? 'bg-emerald-400/15 text-emerald-200' : 'bg-amber-400/15 text-amber-100'
+              }`}>
+                <span className={`h-2 w-2 rounded-full ${live ? 'bg-emerald-300' : 'bg-amber-300'}`} aria-hidden="true" />
+                {isOffline ? 'Offline' : forecastError ? 'Forecast unavailable' : live ? 'Live forecast' : 'Fetching forecast'}
+              </span>
+              <a href="https://open-meteo.com/" className="text-xs font-semibold text-sky-200 underline">Open-Meteo</a>
+            </div>
+            <h1 id="live-conditions-title" className="mt-2 text-2xl font-extrabold tracking-tight">{area}</h1>
+            <p role="status" className="mt-1 text-xs text-slate-200">{sourceStatus}</p>
           </div>
           <div className="flex flex-wrap gap-2">
             <button type="button" disabled={locating || isOffline} onClick={() => void updateLocation()}
-              className={`${action} bg-sky-700 text-white hover:bg-sky-800`}>
-              <LocateFixed className="h-4 w-4" />
-              {location ? 'Update location' : 'Use my location'}
+              className={`${action} bg-sky-500 text-slate-950 hover:bg-sky-400`}>
+              <LocateFixed className="h-4 w-4" /> {locating ? 'Finding location…' : location ? 'Update location' : 'Use my location'}
             </button>
             <button type="button" disabled={loading || isOffline} onClick={() => void refresh()}
-                  className={`${action} border border-slate-300 dark:border-slate-700`}>
-                  <RefreshCw className="h-4 w-4" />
-                  Refresh forecast
+              className={`${action} border border-slate-500 hover:bg-white/10`}>
+              <RefreshCw className={`h-4 w-4 ${loading ? 'motion-safe:animate-spin' : ''}`} />
+              {loading ? 'Refreshing…' : 'Refresh forecast'}
             </button>
-            {location && (
-                <button type="button" onClick={clearLocation} className={`${action} text-slate-600 dark:text-slate-300`}>
-                  Clear location
-                </button>
-            )}
+            {location && <button type="button" onClick={clearLocation} className={`${action} text-sky-100 underline`}>Reset to Mumbai</button>}
           </div>
         </div>
-        <p className="mt-3 text-xs text-slate-600 dark:text-slate-400">
-          The default forecast is for the Mumbai coast. If you allow location access, approximate coordinates go to Open-Meteo to look up your forecast.
+        {(locationError || forecastError) && <p className="mt-2 text-sm text-amber-200" role="alert">{locationError || forecastError}</p>}
+        {isOffline && <p className="mt-2 text-sm text-amber-200">{forecast ? 'Showing the forecast loaded before going offline.' : 'Connect to load a forecast.'}</p>}
+        <p className="mt-3 text-xs text-slate-300">
+          The public map starts at Mumbai. If you allow location access, Open-Meteo receives approximate coordinates for the forecast.
         </p>
-        {(locating || loading) && <p className="mt-3 text-sm" role="status">{locating ? 'Finding your location…' : 'Loading forecasts…'}</p>}
-        {(locationError || forecastError) && <p className="mt-3 text-sm text-amber-900 dark:text-amber-300" role="alert">{locationError || forecastError}</p>}
-        {isOffline && (
-          <p className="mt-3 text-sm text-amber-900 dark:text-amber-300" role="status">
-            {forecast ? 'Offline. Showing the last forecast loaded in this view.' : 'Connect to the internet to load live forecasts.'}
-          </p>
-        )}
+        <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-white/15 pt-3">
+          <button type="button" disabled={!listenAvailable} onClick={listen}
+            className={`${action} bg-white text-slate-900 hover:bg-sky-100`}>
+            {playing ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4 text-sky-700" />}
+            {playing ? 'Stop listening' : 'Listen to forecast'}
+          </button>
+          <button type="button" onClick={() => setReasoningOpen(true)} className={`${action} border border-slate-500 hover:bg-white/10`}>
+            <Info className="h-4 w-4" /> View agent reasoning
+          </button>
+          <p className={`text-xs ${review.attention ? 'font-semibold text-amber-200' : 'text-slate-200'}`}>{review.summary}</p>
+        </div>
+        {audioError && <p role="status" className="mt-2 text-xs text-amber-200">{audioError}</p>}
       </div>
 
-      <div className={card}>
-        <LiveLocationMap location={point} marinePoint={marine ?? null} locationLabel={area} />
-        {location && (
-          <p className="mt-2 text-xs text-slate-600 dark:text-slate-400">
-            {location.latitude.toFixed(4)}°, {location.longitude.toFixed(4)}° · Location accuracy about {Math.round(location.accuracy)} m
-          </p>
-        )}
+      <div className={`grid grid-cols-2 gap-2.5 ${compact ? '' : 'lg:grid-cols-4'}`}>
+        {metrics.map(({ label, value, detail, icon: Icon, color }) => (
+          <div className={card} key={label}>
+            <p className="flex items-center justify-between gap-2 text-xs font-bold text-slate-600 dark:text-slate-300">
+              {label}<Icon className={`h-4 w-4 shrink-0 ${color}`} />
+            </p>
+            <p className="mt-1 text-xl font-extrabold sm:text-2xl">{value}</p>
+            <p className="mt-0.5 text-xs text-slate-600 dark:text-slate-400">{detail}</p>
+          </div>
+        ))}
       </div>
 
-      <details className={card}>
-        <summary className="cursor-pointer font-bold">Ask the forecast assistant</summary>
-        <dl className="mt-3 space-y-2 text-sm">
-          <div><dt className="font-semibold">What are the wind and waves like?</dt>
-            <dd>{forecast
-              ? `${area}: wind ${valueLabel(weather?.windSpeed, 'km/h')}, wave height ${valueLabel(marine?.waveHeight, 'm', 2)}.`
-              : 'The forecast is unavailable. Connect and refresh to see wind and waves.'}</dd>
+      <div className={`grid min-w-0 grid-cols-1 gap-4 ${compact ? '' : 'lg:grid-cols-[minmax(0,2fr)_minmax(300px,1fr)]'}`}>
+        <div className="min-w-0 space-y-4">
+          <div className={card}>
+            <h2 className="mb-2.5 flex items-center gap-2 text-sm font-bold">
+              <Compass className="h-4 w-4 text-sky-700 dark:text-sky-300" /> Fisherman map
+            </h2>
+            <LiveLocationMap location={point} marinePoint={marine ?? null} locationLabel={area}
+              showMumbaiStreetMap={!location} isOffline={isOffline} />
+            {location && <p className="mt-2 text-xs text-slate-600 dark:text-slate-400">
+              {location.latitude.toFixed(4)}°, {location.longitude.toFixed(4)}° · Location accuracy about {Math.round(location.accuracy)} m
+            </p>}
+            {marineDistance !== null && <p className="mt-1 text-xs text-slate-600 dark:text-slate-400">Ocean model point {reading(marineDistance, 'km')} away.</p>}
           </div>
-          <div><dt className="font-semibold">Where do I check for storms?</dt>
-            <dd>Read the latest storm bulletins above and confirm their affected area and validity with the issuing authority.</dd>
-          </div>
-        </dl>
-      </details>
-
-      {forecast && (
-        <>
-          <div className="grid gap-3 md:grid-cols-2">
-            <div className={card}>
-              <h2 className="font-bold">Wind and air temperature</h2>
-              {weather ? (
-                <>
-                  <p className="mt-1 text-xs text-slate-600 dark:text-slate-400">Model estimate · {timeLabel(weather.time, weather.timezone)}</p>
-                  <dl className="mt-3 grid grid-cols-2 gap-3 text-sm">
-                    <div><dt>Wind</dt><dd className="font-bold">{valueLabel(weather.windSpeed, 'km/h')}</dd></div>
-                    <div><dt>Gusts</dt><dd className="font-bold">{valueLabel(weather.windGusts, 'km/h')}</dd></div>
-                    <div><dt>Wind from</dt><dd className="font-bold">{valueLabel(weather.windDirection, '°', 0)}</dd></div>
-                    <div><dt>Air temperature</dt><dd className="font-bold">{valueLabel(weather.airTemperature, '°C')}</dd></div>
-                  </dl>
-                </>
-              ) : <p className="mt-2 text-sm">Wind and air estimates are unavailable.</p>}
-            </div>
-            <div className={card}>
-              <h2 className="font-bold">Waves and sea temperature</h2>
-              {marine ? (
-                <>
-                  <p className="mt-1 text-xs text-slate-600 dark:text-slate-400">
-                    Model estimate · {timeLabel(marine.time, marine.timezone)} · Sea grid point {valueLabel(marineDistance, 'km')} away
-                  </p>
-                  <dl className="mt-3 grid grid-cols-2 gap-3 text-sm">
-                    <div><dt>Wave height</dt><dd className="font-bold">{valueLabel(marine.waveHeight, 'm', 2)}</dd></div>
-                    <div><dt>Wave period</dt><dd className="font-bold">{valueLabel(marine.wavePeriod, 's')}</dd></div>
-                    <div><dt>Wave from</dt><dd className="font-bold">{valueLabel(marine.waveDirection, '°', 0)}</dd></div>
-                    <div><dt>Sea temperature</dt><dd className="font-bold">{valueLabel(marine.seaTemperature, '°C')}</dd></div>
-                  </dl>
-                </>
-              ) : <p className="mt-2 text-sm">Marine estimates are unavailable for this location. Try again from a coastal or offshore location.</p>}
-            </div>
-          </div>
-          {hours.length > 0 && (
-            <div className={card}>
-              <h2 className="font-bold">Hourly forecast</h2>
+          <ForecastAssistant review={review} sourceStatus={sourceStatus} />
+        </div>
+        <div className="min-w-0 space-y-4">
+          <StormBulletins feed={stormFeed} compact />
+          <div className={card}>
+            <h2 className="flex items-center gap-2 text-sm font-bold"><Clock className="h-4 w-4 text-sky-700 dark:text-sky-300" /> Hourly forecast</h2>
+            {hours.length ? (
               <div className="overflow-x-auto">
-                <table className="mt-2 w-full text-left text-sm">
+                <table className="mt-2 w-full text-left text-xs">
                   <thead className="border-b border-slate-200 dark:border-slate-700">
-                    <tr><th scope="col" className="py-2">Time</th><th scope="col">Wind</th><th scope="col">Waves</th></tr>
+                    <tr><th scope="col" className="py-2 pr-2">Time</th><th scope="col" className="pr-2">Wind</th><th scope="col">Waves</th></tr>
                   </thead>
                   <tbody>
                     {hours.map((hour) => (
                       <tr className="border-b border-slate-100 last:border-0 dark:border-slate-800" key={hour}>
-                        <th scope="row" className="py-2 pr-2 text-xs font-medium sm:text-sm">{timeLabel(hour, timezone)}</th>
-                        <td className="pr-2 whitespace-nowrap">{valueLabel(weather?.hourlyWind.get(hour), 'km/h')}</td>
-                        <td className="whitespace-nowrap">{valueLabel(marine?.hourlyWaves.get(hour), 'm', 2)}</td>
+                        <th scope="row" className="py-2 pr-2 font-medium">{timeLabel(hour, timezone)}</th>
+                        <td className="whitespace-nowrap pr-2">{reading(weather?.hourlyWind.get(hour), 'km/h')}</td>
+                        <td className="whitespace-nowrap">{reading(marine?.hourlyWaves.get(hour), 'm', 2)}</td>
                       </tr>
                     ))}
                   </tbody>
                 </table>
               </div>
-            </div>
-          )}
-          <p className="text-xs text-slate-600 dark:text-slate-400">
-            Retrieved {timeLabel(forecast.loadedAt, timezone)} from <a className="underline" href="https://open-meteo.com/">Open-Meteo</a>. Check
-            {' '}<a className="underline" href="https://incois.gov.in/">INCOIS</a> or your local maritime authority for official marine advisories.
-          </p>
-        </>
-      )}
+            ) : <p className="mt-2 text-sm text-slate-600 dark:text-slate-400">Hourly estimates are unavailable.</p>}
+            {(weather || marine) && <p className="mt-3 border-t border-slate-200 pt-2 text-xs text-slate-600 dark:border-slate-700 dark:text-slate-400">
+              {weather ? `Wind model valid ${timeLabel(weather.time, weather.timezone)}. ` : 'Wind model unavailable. '}
+              {marine ? `Ocean model valid ${timeLabel(marine.time, marine.timezone)}.` : 'Ocean model unavailable for this point.'}
+            </p>}
+          </div>
+        </div>
+      </div>
+      <p className="text-xs text-slate-600 dark:text-slate-400">
+        Check <a className="underline" href="https://incois.gov.in/">INCOIS</a> or your local maritime authority for official marine advisories.
+      </p>
+      {reasoningOpen && <ForecastReasoning review={review} onClose={() => setReasoningOpen(false)} />}
     </section>
   );
 }

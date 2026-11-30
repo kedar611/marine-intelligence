@@ -7,10 +7,11 @@ export const STREET_MAP = {
   maxZoom: 19,
 };
 
-export function addOfflineCoastline(map: L.Map, onError?: () => void) {
+export function addOfflineCoastline(map: L.Map, onError?: () => void, pane?: string) {
   const controller = new AbortController();
   const layer = L.geoJSON(undefined, {
     attribution: '<a href="https://www.naturalearthdata.com/">Natural Earth</a> · Approximate coastline',
+    pane,
     style: {
       className: 'offline-land',
       weight: 1,

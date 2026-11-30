@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Info, Volume2, VolumeX } from 'lucide-react';
-import { INITIAL_ADVISORIES, INITIAL_OCEAN_GRID, INITIAL_VESSELS } from '../data/mockOceanGrid';
+import { INITIAL_ADVISORIES, INITIAL_VESSELS } from '../data/mockOceanGrid';
 import { AgenticMarineCore } from '../services/agenticCore';
 import { readLocal, writeLocal } from '../services/localStorage';
 import { AdvisoryPlayback } from '../services/voiceService';
+import { cellsForScenario, SCENARIOS } from '../services/marineScenarios';
 import { AppRole, AuthorityAdvisory, LanguageCode, SystemScenario } from '../types/marine';
 import { AuthorityView } from './AuthorityView';
 import { DataFusionInspector } from './DataFusionInspector';
@@ -25,19 +26,7 @@ export default function AuthorityWorkspace({ role, language, isOffline, onSessio
     (value): value is AuthorityAdvisory[] => Array.isArray(value) && value.every((item) =>
       item && typeof item.id === 'string' && typeof item.title === 'string' && Array.isArray(item.affectedCells))));
 
-  const allCells = useMemo(() => INITIAL_OCEAN_GRID.map((cell) => {
-    if (scenario === 'high_pfz_rough_sea' && cell.cellId === 'B2') {
-      return { ...cell, chlorophyll: 3.1, waveHeight: 2.8, windSpeed: 38, pressure: 1002 };
-    }
-    if (scenario === 'cyclone_alert') {
-      return { ...cell, waveHeight: Number((cell.waveHeight + 1.8).toFixed(1)), windSpeed: cell.windSpeed + 20,
-        pressure: 996, rainfall: cell.rainfall + 25 };
-    }
-    if (scenario === 'restricted_zone_surge' && cell.cellId === 'B1') {
-      return { ...cell, restrictedZone: true, restrictedZoneName: 'Restricted exercise perimeter' };
-    }
-    return cell;
-  }), [scenario]);
+  const allCells = useMemo(() => cellsForScenario(scenario), [scenario]);
   const selectedCell = allCells.find(({ cellId }) => cellId === selectedId) ?? allCells[0];
 
   useEffect(() => {
@@ -93,10 +82,7 @@ export default function AuthorityWorkspace({ role, language, isOffline, onSessio
                 setScenario(next);
                 setSelectedId(next === 'restricted_zone_surge' ? 'B1' : 'B2');
               }} className="rounded-lg border bg-white px-2.5 py-1.5 dark:border-sky-800 dark:bg-slate-900">
-                <option value="normal">Normal conditions</option>
-                <option value="high_pfz_rough_sea">Rough seas</option>
-                <option value="cyclone_alert">Cyclone exercise</option>
-                <option value="restricted_zone_surge">Restricted zone</option>
+                {SCENARIOS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
               </select>
               <button type="button" onClick={playVoice} className="inline-flex items-center gap-1.5 rounded-lg border border-sky-400 px-2.5 py-1.5 font-semibold">
                 {playing ? <><VolumeX className="h-4 w-4" /> Stop voice</> : <><Volume2 className="h-4 w-4" /> Listen to exercise</>}

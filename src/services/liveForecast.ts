@@ -67,7 +67,7 @@ async function requestModel(
     timezone: 'auto',
     ...fields,
   });
-  const response = await fetch(`${endpoint}?${params}`, { signal, credentials: 'omit', referrerPolicy: 'no-referrer' });
+  const response = await fetch(`${endpoint}?${params}`, { signal, cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer' });
   if (!response.ok) throw new Error(`Forecast service returned ${response.status}`);
 
   const payload = object(await response.json());

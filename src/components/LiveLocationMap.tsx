@@ -1,27 +1,54 @@
 import { useEffect, useRef, useState } from 'react';
+import { LocateFixed } from 'lucide-react';
 import L from 'leaflet';
 import { UserLocation } from '../services/liveForecast';
-import { addOfflineCoastline } from '../services/mapBackgrounds';
+import { addOfflineCoastline, STREET_MAP } from '../services/mapBackgrounds';
 
 interface LiveLocationMapProps {
   location: UserLocation;
   marinePoint: { latitude: number; longitude: number } | null;
   locationLabel?: string;
+  showMumbaiStreetMap: boolean;
+  isOffline: boolean;
 }
 
-export function LiveLocationMap({ location, marinePoint, locationLabel = 'Your location' }: LiveLocationMapProps) {
+const MUMBAI_VIEW = L.latLngBounds([18.48, 72.59], [19.11, 73.02]);
+
+export function LiveLocationMap({
+  location, marinePoint, locationLabel = 'Your location', showMumbaiStreetMap, isOffline,
+}: LiveLocationMapProps) {
   const container = useRef<HTMLDivElement>(null);
+  const center = useRef<(() => void) | null>(null);
   const [coastlineError, setCoastlineError] = useState(false);
+  const [streetStatus, setStreetStatus] = useState<'loading' | 'ready' | 'unavailable'>('loading');
   const marineLat = marinePoint?.latitude;
   const marineLon = marinePoint?.longitude;
 
   useEffect(() => {
     if (!container.current) return;
     const point: L.LatLngTuple = [location.latitude, location.longitude];
-    const map = L.map(container.current, { minZoom: 2, maxZoom: 13 }).setView(point, 11);
+    const useStreetTiles = showMumbaiStreetMap && !isOffline;
+    const map = L.map(container.current, { minZoom: 2, maxZoom: useStreetTiles ? 19 : 13, scrollWheelZoom: false })
+      .setView(point, 9);
     map.attributionControl?.setPrefix(false);
     setCoastlineError(false);
-    const removeBackground = addOfflineCoastline(map, () => setCoastlineError(true));
+    setStreetStatus('loading');
+    // The location view uses only the local coastline. Street tiles show the public Mumbai map.
+    const pane = map.createPane('coastline');
+    pane.style.zIndex = '180';
+    const removeBackground = addOfflineCoastline(map, () => setCoastlineError(true), 'coastline');
+    if (useStreetTiles) {
+      const tiles = L.tileLayer(STREET_MAP.url, {
+        maxZoom: STREET_MAP.maxZoom,
+        attribution: STREET_MAP.attribution,
+        referrerPolicy: 'strict-origin-when-cross-origin',
+      });
+      let loaded = 0;
+      tiles.on('loading', () => { loaded = 0; setStreetStatus('loading'); });
+      tiles.on('tileload', () => { loaded++; });
+      tiles.on('load', () => setStreetStatus(loaded ? 'ready' : 'unavailable'));
+      tiles.addTo(map);
+    }
 
     const accuracy = L.circle(point, {
       radius: location.accuracy,
@@ -32,30 +59,49 @@ export function LiveLocationMap({ location, marinePoint, locationLabel = 'Your l
     }).addTo(map);
     L.circleMarker(point, { radius: 7, color: '#fff', weight: 2, fillColor: '#2563eb', fillOpacity: 1 })
       .bindTooltip(locationLabel).addTo(map);
-    const bounds = accuracy.getBounds();
+    const bounds = showMumbaiStreetMap
+      ? L.latLngBounds(MUMBAI_VIEW.getSouthWest(), MUMBAI_VIEW.getNorthEast())
+      : accuracy.getBounds();
     if (marineLat !== undefined && marineLon !== undefined) {
       const forecastPoint: L.LatLngTuple = [marineLat, marineLon];
       L.circleMarker(forecastPoint, { radius: 6, color: '#fff', weight: 2, fillColor: '#0f766e', fillOpacity: 1 })
         .bindTooltip('Marine forecast point').addTo(map);
       bounds.extend(forecastPoint);
     }
-    map.fitBounds(bounds, { padding: [36, 36], maxZoom: 12 });
-    const observer = new ResizeObserver(() => map.invalidateSize({ pan: false }));
+    const fit = () => map.fitBounds(bounds, { padding: [26, 26], maxZoom: showMumbaiStreetMap ? 11 : 10, animate: false });
+    center.current = fit;
+    fit();
+    let firstResize = true;
+    const observer = new ResizeObserver(() => {
+      map.invalidateSize({ pan: false });
+      if (firstResize) { firstResize = false; fit(); }
+    });
     observer.observe(container.current);
     return () => {
       observer.disconnect();
+      center.current = null;
       removeBackground();
       map.remove();
     };
-  }, [location, locationLabel, marineLat, marineLon]);
+  }, [location, locationLabel, marineLat, marineLon, showMumbaiStreetMap, isOffline]);
+
+  const background = showMumbaiStreetMap && !isOffline
+    ? streetStatus === 'ready' ? 'Street map' : streetStatus === 'loading' ? 'Loading street map…' : 'Coastline fallback'
+    : isOffline ? 'Offline coastline' : 'Local coastline';
 
   return (
     <div>
-      <div ref={container} aria-label="Location and marine forecast point" className="ocean-map relative z-0 h-72 w-full rounded-2xl" />
-      <div className="mt-2 flex flex-wrap gap-3 text-xs text-slate-600 dark:text-slate-300">
+      <div className="relative">
+        <div ref={container} aria-label="Location and marine forecast point" className="ocean-map relative z-0 h-[350px] w-full rounded-xl sm:h-[430px]" />
+        <button type="button" onClick={() => center.current?.()}
+          className="absolute right-3 top-3 z-10 inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-bold text-slate-900 shadow-sm">
+          <LocateFixed className="h-4 w-4" /> Recenter
+        </button>
+      </div>
+      <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-600 dark:text-slate-300">
         <span><span className="text-blue-600 dark:text-blue-400" aria-hidden="true">●</span> {locationLabel}</span>
-        {marinePoint && <span><span className="text-teal-700 dark:text-teal-400" aria-hidden="true">●</span> Marine forecast point</span>}
-        {coastlineError && <span role="status">Coastline unavailable</span>}
+        {marinePoint && <span><span className="text-teal-700 dark:text-teal-400" aria-hidden="true">●</span> Ocean model point</span>}
+        <span className="sm:ml-auto" role="status">{coastlineError && streetStatus !== 'ready' ? 'Coastline unavailable' : background}</span>
       </div>
     </div>
   );

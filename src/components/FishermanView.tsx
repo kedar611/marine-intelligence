@@ -101,9 +101,9 @@ export const FishermanView: React.FC<FishermanViewProps> = ({
       {/* Telemetry & Language Selector Strip */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 px-1">
         <div className="flex items-center space-x-2 text-[11px] text-slate-500 dark:text-slate-400">
-          <span className="font-bold text-sky-700 dark:text-sky-400">INCOIS • IMD • ISRO Telemetry</span>
+          <span className="font-bold text-sky-700 dark:text-sky-400">Sample marine grid</span>
           <span>•</span>
-          <span className="font-mono text-[10px]">{selectedCell.lastUpdated}</span>
+          <span className="font-mono text-[10px]">Scenario snapshot: {selectedCell.lastUpdated}</span>
         </div>
 
         {/* Mobile & Desktop Language Selector */}

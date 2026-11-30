@@ -1,4 +1,4 @@
-import { Anchor, Globe, LockKeyhole, LogOut, Moon, Sun, WifiOff } from 'lucide-react';
+import { Compass, Globe, LockKeyhole, LogOut, Moon, Smartphone, Sun, WifiOff } from 'lucide-react';
 import { AppRole, LanguageCode } from '../types/marine';
 import { SUPPORTED_LANGUAGES, TRANSLATIONS } from '../services/languageService';
 
@@ -14,11 +14,13 @@ interface NavbarProps {
   onToggleTheme: () => void;
   simulateOffline: boolean;
   onToggleOffline: () => void;
+  phoneView: boolean;
+  onTogglePhone: () => void;
 }
 
 export function Navbar({
   currentRole, onRoleChange, currentLang, onOpenLangModal, signedIn, onSignIn, onSignOut,
-  isDaylightMode, onToggleTheme, simulateOffline, onToggleOffline,
+  isDaylightMode, onToggleTheme, simulateOffline, onToggleOffline, phoneView, onTogglePhone,
 }: NavbarProps) {
   const t = TRANSLATIONS[currentLang];
   const language = SUPPORTED_LANGUAGES.find(({ code }) => code === currentLang);
@@ -26,17 +28,26 @@ export function Navbar({
   if (signedIn) roles.push(['authority', t.role_authority], ['researcher', t.role_researcher], ['data_fusion', t.role_data_fusion]);
 
   return (
-    <header className="border-b border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
+    <header className="sticky top-0 z-40 border-b border-slate-200 bg-white/95 shadow-sm backdrop-blur dark:border-slate-800 dark:bg-slate-900/95">
       <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
-        <div className="flex items-center gap-2 font-extrabold">
-          <Anchor className="h-6 w-6 text-sky-700 dark:text-sky-400" />
-          <span>{t.app_title}</span>
+        <div className="flex min-w-0 items-center gap-2.5">
+          <div className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-sky-700 text-white shadow-sm">
+            <Compass className="h-5 w-5" />
+          </div>
+          <div className="min-w-0">
+            <p className="truncate text-base font-extrabold leading-tight">{t.app_title}</p>
+            <p className="hidden truncate text-[11px] text-slate-500 dark:text-slate-400 sm:block">{t.app_subtitle}</p>
+          </div>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <button type="button" onClick={onToggleOffline} aria-pressed={simulateOffline} aria-label="Toggle offline preview"
-            className="rounded-lg border border-slate-300 p-2 aria-pressed:bg-amber-100 aria-pressed:text-amber-900 dark:border-slate-700">
-            <WifiOff className="h-4 w-4" />
+            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 p-2 text-xs font-semibold aria-pressed:bg-amber-100 aria-pressed:text-amber-900 dark:border-slate-700">
+            <WifiOff className="h-4 w-4" /><span className="hidden md:inline">{simulateOffline ? 'Offline preview on' : 'Offline preview'}</span>
           </button>
+          {currentRole === 'fisherman' && <button type="button" onClick={onTogglePhone} aria-pressed={phoneView}
+            className="hidden items-center gap-1.5 rounded-lg border border-slate-300 px-2.5 py-2 text-xs font-semibold aria-pressed:bg-sky-700 aria-pressed:text-white dark:border-slate-700 sm:inline-flex">
+            <Smartphone className="h-4 w-4" /> {phoneView ? 'Exit phone view' : 'Phone view'}
+          </button>}
           <button type="button" onClick={onToggleTheme} aria-label="Toggle theme" className="rounded-lg border border-slate-300 p-2 dark:border-slate-700">
             {isDaylightMode ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
           </button>

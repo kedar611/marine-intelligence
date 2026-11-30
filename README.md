@@ -1,6 +1,6 @@
 # SagarMitra
 
-The Fisherman view is public. It starts with a live Mumbai coast forecast and offers an optional device location. Forecasts refresh every six hours while the app is open, and NDMA Sachet storm bulletins are checked every 15 minutes. Coastal Authority, Ocean Analytics, and Grid Data are available after sign-in. Their exercise data is separate from the public forecasts.
+The Fisherman dashboard is public. It opens on a live Mumbai coast forecast and offers an optional device location. Forecasts refresh every six hours while the app is open, and NDMA Sachet storm bulletins are checked every 15 minutes. The forecast assistant and voice readout use those readings. The Mumbai simulator contains the exercise scenarios, agent reasoning, sample map layers, and SOS drill. Coastal Authority, Ocean Analytics, and Grid Data are available after sign-in.
 
 ## Set up authority sign-in
 
