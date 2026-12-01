@@ -10,6 +10,7 @@
     "authority:setup": "node scripts/setup-authority.mjs"
   },
   "dependencies": {
+    "@neondatabase/serverless": "^1.2.2",
     "clsx": "^2.1.1",
     "leaflet": "^1.9.4",
     "lucide-react": "^0.475.0",

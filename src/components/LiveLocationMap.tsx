@@ -5,8 +5,10 @@ import L from 'leaflet';
 import { UserLocation } from '../services/liveForecast';
 import { addOfflineCoastline, STREET_MAP } from '../services/mapBackgrounds';
 import { useMapTouch } from '../services/useMapTouch';
-import { HARBOR_START_LOCATION, INITIAL_OCEAN_GRID } from '../data/mockOceanGrid';
-import { AgenticMarineCore } from '../services/agenticCore';
+import { INITIAL_OCEAN_GRID } from '../data/mockOceanGrid';
+import { RouteOptimizationService, SafetyModelService } from '../services/aiModelsService';
+import { staysOffMappedLand } from '../services/coastlineRoute';
+import type { MultiPolygon, Polygon } from 'geojson';
 import { cellBounds, drawSampleRoute } from '../services/mumbaiGridMap';
 import type { OceanGridCell } from '../types/marine';
 import { GridCellPicker, SampleRouteStatus } from './SampleGridControls';
@@ -17,6 +19,9 @@ interface LiveLocationMapProps {
   locationLabel?: string;
   showMumbaiStreetMap: boolean;
   isOffline: boolean;
+  routeWeather: 'available' | 'rough' | 'unavailable';
+  onUseLocation: () => void;
+  locating: boolean;
 }
 
 const MUMBAI_VIEW = L.latLngBounds([18.92, 72.82], [19.05, 72.90]);
@@ -24,7 +29,7 @@ INITIAL_OCEAN_GRID.forEach((cell) => MUMBAI_VIEW.extend(cellBounds(cell)));
 const MUMBAI_AREA = MUMBAI_VIEW.pad(0.3);
 
 export function LiveLocationMap({
-  location, marinePoint, locationLabel, showMumbaiStreetMap, isOffline,
+  location, marinePoint, locationLabel, showMumbaiStreetMap, isOffline, routeWeather, onUseLocation, locating,
 }: LiveLocationMapProps) {
   const { tr } = useLocale();
   const markerLabel = locationLabel ?? tr("Your location");
@@ -32,14 +37,27 @@ export function LiveLocationMap({
   const activeMap = useRef<L.Map | null>(null);
   const center = useRef<(() => void) | null>(null);
   const [coastlineError, setCoastlineError] = useState(false);
+  const [coastline, setCoastline] = useState<MultiPolygon | Polygon | null>(null);
   const [streetStatus, setStreetStatus] = useState<'loading' | 'ready' | 'unavailable'>('loading');
   const { map, setMap, moveMap, toggleMoveMap } = useMapTouch();
   const [chosenCell, setChosenCell] = useState<OceanGridCell | null>(null);
   const showMumbaiGrid = showMumbaiStreetMap || MUMBAI_AREA.contains([location.latitude, location.longitude]);
   const selectedCell = showMumbaiGrid ? chosenCell : null;
-  const decision = useMemo(() => selectedCell && AgenticMarineCore.executeAgenticPipeline(selectedCell, 'normal', tr), [selectedCell, tr]);
-  const route = decision?.recommendedRoute;
-  const caution = decision?.verdictBadge === 'MODERATE_CAUTION';
+  const decision = useMemo(() => {
+    if (!selectedCell || showMumbaiStreetMap) return null;
+    const status = SafetyModelService.evaluateSafety(selectedCell).status;
+    const caution = status === 'MODERATE';
+    if (status === 'UNSAFE') return { path: null, caution, rationale: tr("Departure blocked in this scenario") };
+    if (location.accuracy > 500) return { path: null, caution, rationale: tr("Update your location for a more accurate route start.") };
+    if (routeWeather === 'rough') return { path: null, caution, rationale: tr("The model shows elevated wind or waves. Check official local warnings.") };
+    if (routeWeather !== 'available') return { path: null, caution, rationale: tr("A recent local wind and wave forecast is required.") };
+    if (!coastline) return { path: null, caution, rationale: tr("Coastline unavailable") };
+    const path = RouteOptimizationService.calculateLocationRoute([location.latitude, location.longitude], selectedCell,
+      (points) => staysOffMappedLand(points, coastline), tr);
+    return { path, caution, rationale: path ? '' : tr("No sample water route avoids the mapped land and hazards.") };
+  }, [selectedCell, showMumbaiStreetMap, location, routeWeather, coastline, tr]);
+  const route = decision?.path;
+  const caution = decision?.caution ?? false;
   const marineLat = marinePoint?.latitude;
   const marineLon = marinePoint?.longitude;
 
@@ -59,7 +77,7 @@ export function LiveLocationMap({
     const pane = map.createPane('coastline');
     pane.style.zIndex = '180';
     map.createPane('sample-route').style.zIndex = '410';
-    const removeBackground = addOfflineCoastline(map, () => setCoastlineError(true), 'coastline', tr);
+    const removeBackground = addOfflineCoastline(map, () => setCoastlineError(true), 'coastline', tr, setCoastline);
     if (useStreetTiles) {
       const tiles = L.tileLayer(STREET_MAP.url, {
         maxZoom: STREET_MAP.maxZoom,
@@ -135,11 +153,12 @@ export function LiveLocationMap({
     });
     if (route) {
       drawSampleRoute(layer, route, caution);
-      L.circleMarker([HARBOR_START_LOCATION.lat, HARBOR_START_LOCATION.lon], {
-        radius: 6, weight: 2, color: '#fff', fillColor: '#0284c7', fillOpacity: 1,
-      }).bindTooltip(tr("Sassoon Docks")).addTo(layer);
       const bounds = L.latLngBounds(route.waypoints);
-      if (!map.getBounds().contains(bounds)) map.fitBounds(bounds, { padding: [26, 26], maxZoom: 10, animate: false });
+      const start = map.latLngToContainerPoint(bounds.getSouthWest());
+      const end = map.latLngToContainerPoint(bounds.getNorthEast());
+      if (!map.getBounds().contains(bounds) || start.distanceTo(end) < 80) {
+        map.fitBounds(bounds, { paddingTopLeft: [28, 90], paddingBottomRight: [44, 40], maxZoom: 12, animate: false });
+      }
     }
     return () => { layer.remove(); };
   }, [map, showMumbaiGrid, selectedCell, route, caution, tr]);
@@ -167,11 +186,19 @@ export function LiveLocationMap({
             <LocateFixed className="h-4 w-4 shrink-0" /> {tr("Recenter")}</button>
         </div>
       </div>
+      {selectedCell && showMumbaiStreetMap && (
+        <div role="status" className="mt-2 flex flex-wrap items-center gap-2 text-xs">
+          <p>{tr("Use your device location to start a sample route.")}</p>
+          <button type="button" onClick={onUseLocation} disabled={locating || isOffline}
+            className="touch-target rounded-lg border border-sky-300 px-2.5 py-1.5 font-bold dark:border-sky-800">
+            {locating ? tr("Finding location…") : tr("Use my location")}
+          </button>
+        </div>
+      )}
       {selectedCell && decision && (
         <div className="mt-2 overflow-hidden rounded-lg">
-          <SampleRouteStatus cellId={selectedCell.cellId} route={{
-            path: decision.recommendedRoute, caution, rationale: decision.decisionRationale,
-          }} />
+          <SampleRouteStatus cellId={selectedCell.cellId} route={decision} />
+          {route && <p className="px-3 pt-1.5 text-xs">{tr("Sample route from your location. Use official nautical charts and warnings.")}</p>}
         </div>
       )}
       <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-600 dark:text-slate-300">

@@ -4,6 +4,8 @@ The Fisherman dashboard is public. It opens on a live Mumbai coast forecast and 
 
 The voice readout combines bundled speech clips with the current wind and wave readings. The clips were synthesized with eSpeak NG and encoded with LAME. To regenerate them, run `node scripts/generate-voice-assets.mjs <espeak-ng-directory> <lamejs-directory>` with the unpacked npm packages `espeak-ng@1.0.2` and `lamejs@1.2.1`.
 
+See the [implementation plan and data requirements](docs/implementation-plan.md) for SOS, GPS sample routing, forecast refresh behavior, and SQLite and Neon setup.
+
 ## Set up authority sign-in
 
 1. Run `npm run authority:setup` once. It creates `.env.authority-login` with the login ID and password, and `.env.authority-production` with the server configuration. Keep both files private.

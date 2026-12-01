@@ -76,7 +76,7 @@ export const AuthorityView: React.FC<AuthorityViewProps> = ({
     }
     setAdvisoryTitle('');
     setAdvisoryMsg('');
-    setSaveStatus("Demo advisory saved in this browser.");
+    setSaveStatus("Demo advisory published.");
   };
 
   // Stats
@@ -189,7 +189,7 @@ export const AuthorityView: React.FC<AuthorityViewProps> = ({
               </div>
               <div>
                 <h3 className="text-xs sm:text-sm font-extrabold text-slate-900 dark:text-white">{tr("Create demo advisory")}</h3>
-                <p className="text-[10px] text-slate-500 dark:text-slate-400">{tr("Saved as an exercise note for the selected cells on this browser.")}</p>
+                <p className="text-[10px] text-slate-500 dark:text-slate-400">{tr("Shared as an exercise advisory.")}</p>
               </div>
             </div>
 
@@ -200,6 +200,7 @@ export const AuthorityView: React.FC<AuthorityViewProps> = ({
                 <label htmlFor="advisory-title" className="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1">{tr("Advisory Title")}</label>
                 <input
                   id="advisory-title"
+                  maxLength={120}
                   type="text"
                   value={advisoryTitle}
                   onChange={(e) => setAdvisoryTitle(e.target.value)}
@@ -242,6 +243,7 @@ export const AuthorityView: React.FC<AuthorityViewProps> = ({
                 <label htmlFor="advisory-message" className="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1">{tr("Message")}</label>
                 <textarea
                   id="advisory-message"
+                  maxLength={1500}
                   value={advisoryMsg}
                   onChange={(e) => setAdvisoryMsg(e.target.value)}
                   placeholder={tr("e.g. Wave height expected to exceed 2.5m after 12:00. Return to port.")}

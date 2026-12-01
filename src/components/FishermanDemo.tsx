@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { INITIAL_ADVISORIES, INITIAL_CATCH_REPORTS, INITIAL_VESSELS } from '../data/mockOceanGrid';
 import { AgenticMarineCore } from '../services/agenticCore';
 import { readLocal, writeLocal } from '../services/localStorage';
+import { useSharedAdvisories } from '../services/useSharedAdvisories';
 import { cellsForScenario, SCENARIOS } from '../services/marineScenarios';
 import { AdvisoryPlayback, AUDIO_ERROR } from '../services/voiceService';
 import type { CatchReport, LanguageCode, SystemScenario } from '../types/marine';
@@ -22,6 +23,7 @@ export default function FishermanDemo({ language, isOffline, compact, focusMap }
   const [sosActive, setSosActive] = useState(false);
   const [playing, setPlaying] = useState(false);
   const [audioError, setAudioError] = useState(false);
+  const shared = useSharedAdvisories(!isOffline);
   const [reports, setReports] = useState(() => readLocal<CatchReport[]>('catch-reports', INITIAL_CATCH_REPORTS,
     (value): value is CatchReport[] => Array.isArray(value) && value.every((item) =>
       item && typeof item.id === 'string' && typeof item.species === 'string' && typeof item.catchWeightKg === 'number')));
@@ -74,7 +76,7 @@ export default function FishermanDemo({ language, isOffline, compact, focusMap }
       {audioError && <p className="text-sm" role="status">{tr(AUDIO_ERROR)}</p>}
       <FishermanView decision={decision} selectedCell={selectedCell} allCells={cells}
         onSelectCell={(cell) => setCellId(cell.cellId)} currentLang={language} isOffline={isOffline}
-        vessels={INITIAL_VESSELS} advisories={INITIAL_ADVISORIES.filter((item) => item.active && item.affectedCells.includes(cellId))}
+        vessels={INITIAL_VESSELS} advisories={[...shared.entries, ...INITIAL_ADVISORIES].filter((item) => item.active && item.affectedCells.includes(cellId))}
         onOpenCatchModal={() => setModal('catch')} onOpenSosModal={() => setModal('sos')}
         onOpenReasoningModal={() => setModal('reasoning')} isPlayingAudio={playing} onToggleAudio={listen}
         isInsideDeviceFrame={compact} isSosActive={sosActive} focusMap={focusMap} />

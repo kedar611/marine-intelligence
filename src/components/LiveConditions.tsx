@@ -1,6 +1,6 @@
 import { useLocale } from '../i18n/LocaleProvider';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Clock, Compass, Grid2X2, Info, LocateFixed, RefreshCw, Thermometer, ThermometerSun, Volume2, VolumeX, Waves, Wind } from 'lucide-react';
+import { Clock, Compass, Grid2X2, Info, LocateFixed, PhoneCall, RefreshCw, Thermometer, ThermometerSun, Volume2, VolumeX, Waves, Wind } from 'lucide-react';
 import { distanceBetweenPoints, loadLiveForecast, type LiveForecast, type UserLocation } from '../services/liveForecast';
 import { LiveLocationMap } from './LiveLocationMap';
 import { useOnlineRefresh } from '../services/useOnlineRefresh';
@@ -9,6 +9,7 @@ import { reading, reviewForecast } from '../services/forecastAgent';
 import type { LanguageCode } from '../types/marine';
 import { ForecastAssistant, ForecastReasoning } from './ForecastAssistant';
 import { StormBulletins, type StormFeed } from './StormBulletins';
+import { EmergencyModal } from './EmergencyModal';
 
 const FORECAST_INTERVAL = 6 * 60 * 60 * 1000;
 const MUMBAI_COAST = { latitude: 18.56, longitude: 72.76, accuracy: 0 } satisfies UserLocation;
@@ -19,7 +20,7 @@ function formatForecastTime(time: number, timezone: string, locale: string) {
   }).format(time);
 }
 
-function locate(): Promise<UserLocation> {
+function locate(maximumAge = 60000): Promise<UserLocation> {
   return new Promise((resolve, reject) => {
     if (!navigator.geolocation || !window.isSecureContext) {
       reject(new Error('Location is unavailable. Open the app in a browser over HTTPS.'));
@@ -32,7 +33,7 @@ function locate(): Promise<UserLocation> {
         ? 'Location access is blocked. Allow location for this site in your browser settings and try again.'
         : 'Your device could not find your location. Check that location services are on and try again.';
       reject(new Error(message));
-    }, { enableHighAccuracy: true, timeout: 12000, maximumAge: 60000 });
+    }, { enableHighAccuracy: true, timeout: 12000, maximumAge });
   });
 }
 
@@ -56,6 +57,7 @@ export function LiveConditions({ isOffline, language, stormFeed, compact = false
   const [forecastError, setForecastError] = useState('');
   const [locationError, setLocationError] = useState('');
   const [reasoningOpen, setReasoningOpen] = useState(false);
+  const [emergencyOpen, setEmergencyOpen] = useState(false);
   const [playing, setPlaying] = useState(false);
   const [audioError, setAudioError] = useState('');
   const activeRequest = useRef<AbortController | null>(null);
@@ -145,6 +147,11 @@ export function LiveConditions({ isOffline, language, stormFeed, compact = false
   const area = location ? tr("Your location") : tr("Mumbai coast");
   const live = Boolean(forecast && !isOffline && !forecastError);
   const review = reviewForecast(forecast, stormFeed.data?.entries ?? null, area, tr, locale);
+  const recentRouteForecast = forecast && live && Date.now() - forecast.loadedAt < FORECAST_INTERVAL &&
+    weather?.windSpeed != null && marine?.waveHeight != null &&
+    Math.abs(Date.now() - weather.time) < FORECAST_INTERVAL && Math.abs(Date.now() - marine.time) < FORECAST_INTERVAL &&
+    marineDistance != null && marineDistance <= 20 && distanceBetweenPoints(point, weather) <= 20;
+  const routeWeather = review.attention ? 'rough' : recentRouteForecast ? 'available' : 'unavailable';
   const sourceStatus = forecast
     ? tr("{0} from Open-Meteo. Fetched {1}. Forecasts refresh every six hours while this page is open.", live ? tr("Latest forecast") : tr("Last available forecast"), timeLabel(forecast.loadedAt, timezone))
     : loading ? tr("Fetching weather and marine models from Open-Meteo…") : tr("No forecast has been loaded.");
@@ -190,6 +197,10 @@ export function LiveConditions({ isOffline, language, stormFeed, compact = false
             <p role="status" className="mt-1 text-xs text-slate-200">{sourceStatus}</p>
           </div>
           <div className="flex flex-wrap gap-2">
+            <button type="button" onClick={() => setEmergencyOpen(true)}
+              className={`${action} bg-red-700 text-white hover:bg-red-600`}>
+              <PhoneCall className="h-4 w-4 shrink-0" /> SOS
+            </button>
             <button type="button" disabled={locating || isOffline} onClick={() => void updateLocation()}
               className={`${action} bg-sky-500 text-slate-950 hover:bg-sky-400`}>
               <LocateFixed className="h-4 w-4 shrink-0" /> {locating ? tr("Finding location…") : location ? tr("Update location") : tr("Use my location")}
@@ -242,7 +253,8 @@ export function LiveConditions({ isOffline, language, stormFeed, compact = false
               </button>
             </div>
             <LiveLocationMap location={point} marinePoint={marine ?? null} locationLabel={area}
-              showMumbaiStreetMap={!location} isOffline={isOffline} />
+              showMumbaiStreetMap={!location} isOffline={isOffline} routeWeather={routeWeather}
+              onUseLocation={() => void updateLocation()} locating={locating} />
             {location && <p className="mt-2 text-xs text-slate-600 dark:text-slate-400">{tr("{0}°, {1}° · Location accuracy about {2} m", Number(location.latitude.toFixed(4)), Number(location.longitude.toFixed(4)), Math.round(location.accuracy))}</p>}
             {marineDistance !== null && <p className="mt-1 text-xs text-slate-600 dark:text-slate-400">{tr("Ocean model point {0} away.", measure(marineDistance, 'km'))}</p>}
           </div>
@@ -279,6 +291,7 @@ export function LiveConditions({ isOffline, language, stormFeed, compact = false
       </div>
       <p className="text-xs text-slate-600 dark:text-slate-400">{tr("Check")} <a className="underline" href="https://incois.gov.in/">INCOIS</a> {tr("or your local maritime authority for official marine advisories.")}</p>
       {reasoningOpen && <ForecastReasoning review={review} onClose={() => setReasoningOpen(false)} />}
+      {emergencyOpen && <EmergencyModal location={location} findLocation={() => locate(0)} onClose={() => setEmergencyOpen(false)} />}
     </section>
   );
 }

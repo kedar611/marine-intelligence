@@ -3,8 +3,9 @@ import { useEffect, useMemo, useState } from 'react';
 import { Info, Volume2, VolumeX } from 'lucide-react';
 import { INITIAL_ADVISORIES, INITIAL_VESSELS } from '../data/mockOceanGrid';
 import { AgenticMarineCore } from '../services/agenticCore';
-import { readLocal, writeLocal } from '../services/localStorage';
-import { AdvisoryPlayback } from '../services/voiceService';
+import { readLocal } from '../services/localStorage';
+import { AdvisoryPlayback, AUDIO_ERROR } from '../services/voiceService';
+import { useSharedAdvisories } from '../services/useSharedAdvisories';
 import { cellsForScenario, SCENARIOS } from '../services/marineScenarios';
 import { AppRole, AuthorityAdvisory, LanguageCode, SystemScenario } from '../types/marine';
 import { AuthorityView } from './AuthorityView';
@@ -24,9 +25,11 @@ export default function AuthorityWorkspace({ role, language, isOffline, onSessio
   const [selectedId, setSelectedId] = useState('B2');
   const [playing, setPlaying] = useState(false);
   const [audioError, setAudioError] = useState('');
-  const [advisories, setAdvisories] = useState(() => readLocal<AuthorityAdvisory[]>('advisories', INITIAL_ADVISORIES,
+  const [previousAdvisories] = useState(() => readLocal<AuthorityAdvisory[]>('advisories', INITIAL_ADVISORIES,
     (value): value is AuthorityAdvisory[] => Array.isArray(value) && value.every((item) =>
       item && typeof item.id === 'string' && typeof item.title === 'string' && Array.isArray(item.affectedCells))));
+  const shared = useSharedAdvisories(role === 'authority' && !isOffline);
+  const advisories = [...shared.entries, ...previousAdvisories.filter((item) => !shared.entries.some(({ id }) => id === item.id))];
 
   const allCells = useMemo(() => cellsForScenario(scenario), [scenario]);
   const selectedCell = allCells.find(({ cellId }) => cellId === selectedId) ?? allCells[0];
@@ -48,22 +51,20 @@ export default function AuthorityWorkspace({ role, language, isOffline, onSessio
     const decision = AgenticMarineCore.executeAgenticPipeline(selectedCell, scenario, tr);
     AdvisoryPlayback.play(language, decision.verdictBadge, (played) => {
       setPlaying(false);
-      if (!played) setAudioError(tr("Install a voice for the selected language in your device’s speech settings."));
+      if (!played) setAudioError(tr(AUDIO_ERROR));
     });
   }
 
   async function addAdvisory(advisory: AuthorityAdvisory) {
     try {
-      const response = await fetch('/api/authority', {
+      const response = await fetch('/api/advisories', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action: 'save-demo-advisory' }),
+        body: JSON.stringify(advisory),
       });
       if (response.status === 401) onSessionExpired();
       if (!response.ok) return false;
-      const next = [advisory, ...advisories];
-      if (!writeLocal('advisories', next)) return false;
-      setAdvisories(next);
+      shared.refresh();
       return true;
     } catch {
       return false;
@@ -93,6 +94,7 @@ export default function AuthorityWorkspace({ role, language, isOffline, onSessio
           )}
         </div>
         {audioError && <p role="status" className="text-xs">{audioError}</p>}
+        {role === 'authority' && shared.unavailable && <p role="status" className="text-xs">{tr("Advisory storage is unavailable.")}</p>}
       </div>
       {role === 'authority' && <AuthorityView {...cellProps} advisories={advisories} onAddAdvisory={addAdvisory}
         vessels={INITIAL_VESSELS} isOffline={isOffline} isSosActive={false} />}

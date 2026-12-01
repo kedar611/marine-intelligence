@@ -4,14 +4,28 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { authorityHandler } from './api/authority.js';
 import stormBulletins from './api/storm-bulletins.js';
+import forecast from './api/forecast.js';
+import { advisoryHandler } from './api/advisories.js';
+import { sqliteAdvisories } from './server/localAdvisories.js';
+import { resolve } from 'node:path';
 
 function localApi(server) {
   const config = process.env.SAGARMITRA_AUTHORITY_CONFIG ||
     loadEnv('authority-production', server.config.root, 'SAGARMITRA_').SAGARMITRA_AUTHORITY_CONFIG;
+  let store;
   server.middlewares.use((req, res, next) => {
     const path = req.url?.split('?')[0];
     if (path === '/api/authority') return void authorityHandler(req, res, config);
     if (path === '/api/storm-bulletins') return void stormBulletins(req, res);
+    if (path === '/api/forecast') return void forecast(req, res);
+    if (path === '/api/advisories') {
+      try { store ??= sqliteAdvisories(resolve(server.config.root, '.data/sagarmitra.sqlite')); }
+      catch {
+        res.statusCode = 503;
+        return res.end('Local advisory storage is unavailable.');
+      }
+      return void advisoryHandler(req, res, { store, config });
+    }
     next();
   });
 }

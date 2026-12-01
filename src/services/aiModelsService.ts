@@ -333,7 +333,19 @@ export class RouteOptimizationService {
       waypoints.push([targetCell.lat, targetCell.lon]);
     }
 
-    const route = targetCell.restrictedZone ? waypoints : clearDemoRoute(waypoints);
+    const route = targetCell.restrictedZone ? waypoints : clearDemoRoute(waypoints) ?? waypoints;
+    return this.describeRoute(route, targetCell, tr);
+  }
+
+  public static calculateLocationRoute(
+    start: RoutePoint, target: OceanGridCell, staysAtSea: (path: RoutePoint[]) => boolean, tr: Translate,
+  ): OptimizedRoute | null {
+    if (target.restrictedZone) return null;
+    const route = clearDemoRoute([start, [target.lat, target.lon]], staysAtSea);
+    return route && this.describeRoute(route, target, tr);
+  }
+
+  private static describeRoute(route: RoutePoint[], targetCell: OceanGridCell, tr: Translate): OptimizedRoute {
     const distanceKm = Number(routeDistanceKm(route).toFixed(1));
     const speedKnots = 8.5; // typical fishing trawler speed
     const speedKmH = speedKnots * 1.852;
@@ -363,9 +375,9 @@ function demoArea(points: RoutePoint[]): DemoArea {
   };
 }
 
-function clearDemoRoute(preferred: RoutePoint[]): RoutePoint[] {
+function clearDemoRoute(preferred: RoutePoint[], staysAtSea: (path: RoutePoint[]) => boolean = () => true): RoutePoint[] | null {
   const avoidsHazards = (path: RoutePoint[]) =>
-    !intersectsDemoArea(path, SHIPPING_LANE_POLYGON) && !intersectsDemoArea(path, RESTRICTED_ZONE_POLYGON);
+    !intersectsDemoArea(path, SHIPPING_LANE_POLYGON) && !intersectsDemoArea(path, RESTRICTED_ZONE_POLYGON) && staysAtSea(path);
   if (avoidsHazards(preferred)) return preferred;
 
   const start = preferred[0];
@@ -383,7 +395,7 @@ function clearDemoRoute(preferred: RoutePoint[]): RoutePoint[] {
   }
 
   return alternatives.filter(avoidsHazards)
-    .sort((a, b) => routeDistanceKm(a) - routeDistanceKm(b))[0] ?? preferred;
+    .sort((a, b) => routeDistanceKm(a) - routeDistanceKm(b))[0] ?? null;
 }
 
 function routeDistanceKm(waypoints: RoutePoint[]): number {

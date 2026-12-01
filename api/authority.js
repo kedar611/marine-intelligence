@@ -48,10 +48,6 @@ export async function authorityHandler(req, res, configValue = process.env.SAGAR
   } catch {
     return send(res, 400, { error: 'Invalid request.' });
   }
-  if (body?.action === 'save-demo-advisory') {
-    if (!session) return send(res, 401, { error: 'Sign in as coastal authority to save an advisory.' });
-    return send(res, 200, { expiresAt: session.expiresAt });
-  }
   if (body?.action !== 'sign-in' || !validCredentials(config, body.id, body.password)) {
     return send(res, 401, { error: 'The login ID or password is incorrect.' });
   }

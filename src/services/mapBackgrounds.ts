@@ -1,6 +1,7 @@
 import L from 'leaflet';
 import { english, type Translate } from '../i18n/messages';
 import landUrl from '../assets/offline-land.geojson?url';
+import type { MultiPolygon, Polygon } from 'geojson';
 
 export const STREET_MAP = {
   url: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
@@ -8,7 +9,8 @@ export const STREET_MAP = {
   maxZoom: 19,
 };
 
-export function addOfflineCoastline(map: L.Map, onError?: () => void, pane?: string, tr: Translate = english) {
+export function addOfflineCoastline(map: L.Map, onError?: () => void, pane?: string, tr: Translate = english,
+  onLoad?: (coast: MultiPolygon | Polygon) => void) {
   const controller = new AbortController();
   const layer = L.geoJSON(undefined, {
     attribution: `<a href="https://www.naturalearthdata.com/">Natural Earth</a> · ${tr("Approximate coastline")}`,
@@ -30,6 +32,7 @@ export function addOfflineCoastline(map: L.Map, onError?: () => void, pane?: str
       if (!controller.signal.aborted) {
         layer.addData(geometry);
         layer.bringToBack();
+        if (geometry.type === 'MultiPolygon' || geometry.type === 'Polygon') onLoad?.(geometry);
       }
     })
     .catch(() => { if (!controller.signal.aborted) onError?.(); });
